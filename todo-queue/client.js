@@ -57,6 +57,11 @@ window.__ModuleLoader__.load({
       'row.expand': '展开全文',
       'row.collapse': '收起',
       'row.drag': '拖动排序',
+      'priority.normal': '普通',
+      'priority.high': '高',
+      'priority.low': '低',
+      'priority.cycle': '优先级：{level} · 点击切换',
+      'priority.set': '设置优先级',
       clearDone: '清空已完成',
       'empty.title': '还没有待办',
       'empty.body': '把想到的修复点写在上面的输入框里，随时发送给会话执行。',
@@ -99,6 +104,11 @@ window.__ModuleLoader__.load({
       'row.expand': 'Show full text',
       'row.collapse': 'Collapse',
       'row.drag': 'Drag to reorder',
+      'priority.normal': 'Normal',
+      'priority.high': 'High',
+      'priority.low': 'Low',
+      'priority.cycle': 'Priority: {level} · click to change',
+      'priority.set': 'Set priority',
       clearDone: 'Clear done',
       'empty.title': 'No tasks yet',
       'empty.body': 'Write the next fix in the box above and send it to the session whenever you are ready.',
@@ -187,6 +197,17 @@ window.__ModuleLoader__.load({
 .dsh-tq-check[data-done="true"] { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
 .dsh-tq-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .dsh-tq-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.5; }
+.dsh-tq-textline { display:flex; align-items:flex-start; gap:3px; min-width:0; }
+.dsh-tq-textline .dsh-tq-text { flex:1; min-width:0; }
+.dsh-tq-textline .dsh-tq-edit { flex:1; min-width:0; }
+.dsh-tq-pri { flex:none; width:14px; height:15px; margin-top:2px; padding:0; border:0; border-radius:4px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.dsh-tq-pri:hover { background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-pri[data-priority="high"] { color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-pri[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
+.dsh-tq-pri-pick { flex:none; width:26px; height:26px; padding:0; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.dsh-tq-pri-pick:hover { border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-pri-pick[data-priority="high"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-pri-pick[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
 .dsh-tq-edit { width:100%; resize:none; border:1px solid var(--dsw-alias-brand-primary); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12.5px; line-height:1.5; padding:6px 8px; outline:none; }
 .dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; }
@@ -238,6 +259,24 @@ window.__ModuleLoader__.load({
     const MAX_IMAGE_CHARS = 700000;
     const MAX_TOTAL_CHARS = 1800000;
     const IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+    /** Local urgency marker; this order is also the click-cycle order. */
+    const PRIORITIES = ['normal', 'high', 'low'];
+
+    function nextPriority(priority) {
+      const index = PRIORITIES.indexOf(priority);
+      return PRIORITIES[(index < 0 ? 0 : index + 1) % PRIORITIES.length];
+    }
+
+    function normalizePriority(value) {
+      return PRIORITIES.includes(value) ? value : 'normal';
+    }
+
+    function priorityLabelKey(priority) {
+      if (priority === 'high') return 'priority.high';
+      if (priority === 'low') return 'priority.low';
+      return 'priority.normal';
+    }
 
     function newImageId() {
       const source = window.crypto;
@@ -342,6 +381,7 @@ window.__ModuleLoader__.load({
         text,
         done: raw.done === true,
         createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
+        priority: normalizePriority(raw.priority),
       };
       if (item.done && typeof raw.doneAt === 'number') item.doneAt = raw.doneAt;
       if (Array.isArray(raw.images)) {
@@ -427,7 +467,7 @@ window.__ModuleLoader__.load({
         adopt() {
           publish(readStored(), false);
         },
-        add(sessionId, text, images) {
+        add(sessionId, text, images, priority) {
           const value = text.trim();
           if (value === '') return false;
           const list = Array.isArray(images) ? images.slice(0, MAX_IMAGES) : [];
@@ -438,12 +478,21 @@ window.__ModuleLoader__.load({
               text: value,
               done: false,
               createdAt: Date.now(),
+              priority: normalizePriority(priority),
               ...(list.length > 0 ? { images: list } : {}),
             },
           ]);
           if (totalImageChars(next) > MAX_TOTAL_CHARS) return false;
           publish(next, true);
           return true;
+        },
+        setPriority(id, priority) {
+          const index = indexOf(id);
+          const value = normalizePriority(priority);
+          if (index < 0 || items[index].priority === value) return;
+          const next = items.slice();
+          next[index] = { ...next[index], priority: value };
+          publish(next, true);
         },
         setDone(id, done) {
           const index = indexOf(id);
@@ -551,6 +600,7 @@ window.__ModuleLoader__.load({
         paths: ['M4 5.5h16v13H4z', 'M4 15l4.5-4.5 4 4L16 11l4 4', 'M9.6 9.6a1.3 1.3 0 11-2.6 0 1.3 1.3 0 012.6 0z'],
         size: 13,
       });
+    const IconFlag = () => h(Glyph, { paths: ['M6 21V3.5', 'M6 4h11l-2 3.5 2 3.5H6z'], size: 12 });
 
     /** Thumbnail strip shared by the row view, the bottom composer, and the inline editor. */
     function ImageStrip({ images, onRemove, t }) {
@@ -649,6 +699,8 @@ window.__ModuleLoader__.load({
       const [inlineImages, setInlineImages] = React.useState([]);
       const [imageError, setImageError] = React.useState(undefined);
       const [inlineImageError, setInlineImageError] = React.useState(undefined);
+      const [draftPriority, setDraftPriority] = React.useState('normal');
+      const [inlinePriority, setInlinePriority] = React.useState('normal');
       const [attachTarget, setAttachTarget] = React.useState('composer');
       const searchRef = React.useRef(null);
       const composerRef = React.useRef(null);
@@ -893,12 +945,13 @@ window.__ModuleLoader__.load({
       function submit() {
         const text = draft.trim();
         if (text === '') return;
-        if (!store.add(selected, text, draftImages)) {
+        if (!store.add(selected, text, draftImages, draftPriority)) {
           setImageError('full');
           return;
         }
         setDraft('');
         setDraftImages([]);
+        setDraftPriority('normal');
         setImageError(undefined);
       }
 
@@ -1095,40 +1148,56 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'dsh-tq-main' },
-            editingId === item.id
-              ? h('textarea', {
-                  ref: editRef,
-                  className: 'dsh-tq-edit',
-                  value: editDraft,
-                  rows: Math.min(6, Math.max(2, Math.ceil(editDraft.length / 38))),
-                  placeholder: t('inline.placeholder'),
-                  'aria-label': t('row.edit'),
-                  onChange: (event) => setEditDraft(event.target.value),
-                  onKeyDown: (event) => {
-                    if (event.key === 'Escape') {
-                      event.preventDefault();
-                      cancelEdit();
-                      return;
-                    }
-                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      commitEdit();
-                    }
-                  },
-                  onBlur: () => commitEdit(),
-                })
-              : h(
-                  'div',
-                  {
-                    className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
-                    title: isLong && !isExpanded ? t('row.expand') : undefined,
-                    onClick: isLong
-                      ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
-                      : undefined,
-                    onDoubleClick: () => startEdit(item),
-                  },
-                  item.text,
-                ),
+            h(
+              'div',
+              { className: 'dsh-tq-textline' },
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dsh-tq-pri',
+                  'data-priority': item.priority,
+                  title: t('priority.cycle', { level: t(priorityLabelKey(item.priority)) }),
+                  'aria-label': t('priority.cycle', { level: t(priorityLabelKey(item.priority)) }),
+                  onClick: () => store.setPriority(item.id, nextPriority(item.priority)),
+                },
+                h(IconFlag),
+              ),
+              editingId === item.id
+                ? h('textarea', {
+                    ref: editRef,
+                    className: 'dsh-tq-edit',
+                    value: editDraft,
+                    rows: Math.min(6, Math.max(2, Math.ceil(editDraft.length / 38))),
+                    placeholder: t('inline.placeholder'),
+                    'aria-label': t('row.edit'),
+                    onChange: (event) => setEditDraft(event.target.value),
+                    onKeyDown: (event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault();
+                        cancelEdit();
+                        return;
+                      }
+                      if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        commitEdit();
+                      }
+                    },
+                    onBlur: () => commitEdit(),
+                  })
+                : h(
+                    'div',
+                    {
+                      className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
+                      title: isLong && !isExpanded ? t('row.expand') : undefined,
+                      onClick: isLong
+                        ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
+                        : undefined,
+                      onDoubleClick: () => startEdit(item),
+                    },
+                    item.text,
+                  ),
+            ),
             item.images !== undefined && item.images.length > 0
               ? h(ImageStrip, {
                   images: item.images,
@@ -1285,6 +1354,7 @@ window.__ModuleLoader__.load({
                                     setInlineFor(undefined);
                                     setInlineDraft('');
                                     setInlineImages([]);
+                                    setInlinePriority('normal');
                                     setInlineImageError(undefined);
                                     return;
                                   }
@@ -1294,12 +1364,13 @@ window.__ModuleLoader__.load({
                                   event.preventDefault();
                                   const text = inlineDraft.trim();
                                   if (text === '') return;
-                                  if (!store.add(group.sessionId, text, inlineImages)) {
+                                  if (!store.add(group.sessionId, text, inlineImages, inlinePriority)) {
                                     setInlineImageError('full');
                                     return;
                                   }
                                   setInlineDraft('');
                                   setInlineImages([]);
+                                  setInlinePriority('normal');
                                   setInlineImageError(undefined);
                                 },
                               }),
@@ -1315,6 +1386,20 @@ window.__ModuleLoader__.load({
                               h(
                                 'div',
                                 { className: 'dsh-tq-inline-foot' },
+                                h(
+                                  'button',
+                                  {
+                                    type: 'button',
+                                    className: 'dsh-tq-pri-pick',
+                                    'data-priority': inlinePriority,
+                                    title: t('priority.cycle', {
+                                      level: t(priorityLabelKey(inlinePriority)),
+                                    }),
+                                    'aria-label': t('priority.set'),
+                                    onClick: () => setInlinePriority((current) => nextPriority(current)),
+                                  },
+                                  h(IconFlag),
+                                ),
                                 h(
                                   'button',
                                   {
@@ -1338,6 +1423,7 @@ window.__ModuleLoader__.load({
                                 onClick: () => {
                                   setInlineDraft('');
                                   setInlineImages([]);
+                                  setInlinePriority('normal');
                                   setInlineImageError(undefined);
                                   setInlineFor(group.sessionId);
                                 },
@@ -1431,6 +1517,18 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'dsh-tq-foot' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-tq-pri-pick',
+                'data-priority': draftPriority,
+                title: t('priority.cycle', { level: t(priorityLabelKey(draftPriority)) }),
+                'aria-label': t('priority.set'),
+                onClick: () => setDraftPriority((current) => nextPriority(current)),
+              },
+              h(IconFlag),
+            ),
             h(
               'button',
               {
