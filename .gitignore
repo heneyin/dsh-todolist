@@ -1,0 +1,10 @@
+# Local scratch files
+.probe
+
+# Dependencies
+node_modules/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
