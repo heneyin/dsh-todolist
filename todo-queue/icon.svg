@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Task queue">
-  <rect x="6" y="10" width="52" height="44" rx="10" fill="#2f56d9"/>
-  <path d="M16 24h14M16 32h20M16 40h12" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" opacity="0.92"/>
-  <circle cx="45" cy="23" r="7" fill="#46d39a"/>
-  <path d="M41.8 23.2l2.2 2.3 4.3-4.6" stroke="#0e2b20" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <circle cx="45" cy="41" r="7" fill="#ffffff" opacity="0.16"/>
-  <path d="M41.8 41.2l2.2 2.3 4.3-4.6" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect width="64" height="64" rx="14" fill="#2f56d9"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 21.5l3.2 3.2L26 17.9" stroke="#63e6a8" stroke-width="3.2"/>
+    <path d="M32 21.5h15" stroke="#ffffff" stroke-width="3.2"/>
+    <path d="M17 34.5l3.2 3.2L26 30.9" stroke="#63e6a8" stroke-width="3.2"/>
+    <path d="M32 34.5h15" stroke="#ffffff" stroke-width="3.2"/>
+    <path d="M17 47.5l3.2 3.2L26 43.9" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3.2"/>
+    <path d="M32 47.5h9" stroke="#ffffff" stroke-opacity="0.45" stroke-width="3.2"/>
+  </g>
 </svg>

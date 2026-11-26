@@ -96,7 +96,11 @@ window.__ModuleLoader__.load({
 .dsh-tq { display:flex; flex-direction:column; height:100%; min-height:0; box-sizing:border-box; padding:12px 12px 8px; gap:10px; color:var(--dsw-alias-label-primary); font-size:13px; line-height:1.45; }
 .dsh-tq * { box-sizing:border-box; }
 .dsh-tq-head { display:flex; align-items:center; gap:8px; flex:none; }
-.dsh-tq-title { font-weight:600; font-size:13px; }
+.dsh-tq-title { display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; }
+.dsh-tq-title-icon { flex:none; display:flex; color:var(--dsw-alias-brand-primary); }
+.dsh-tq-tabtitle { display:inline-flex; align-items:center; gap:5px; min-width:0; }
+.dsh-tq-tabtitle-icon { flex:none; display:flex; color:currentColor; }
+.dsh-tq-tabtitle-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dsh-tq-count { color:var(--dsw-alias-label-secondary); font-size:11.5px; }
 .dsh-tq-spacer { flex:1; }
 .dsh-tq-link { border:0; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11.5px; cursor:pointer; padding:2px 6px; border-radius:6px; }
@@ -389,11 +393,8 @@ window.__ModuleLoader__.load({
         size: 10,
         width: 2.6,
       });
-    const IconQueue = () =>
-      h(Glyph, {
-        paths: ['M4 6.5l1.5 1.5L8.4 5', 'M12 6.5h8', 'M4 12.5l1.5 1.5L8.4 11', 'M12 12.5h8', 'M12 18.5h8'],
-        size: 15,
-      });
+    const QUEUE_PATHS = ['M4 6.5l1.5 1.5L8.4 5', 'M12 6.5h8', 'M4 12.5l1.5 1.5L8.4 11', 'M12 12.5h8', 'M12 18.5h8'];
+    const IconQueue = ({ size = 15 } = {}) => h(Glyph, { paths: QUEUE_PATHS, size });
 
     function TodoTrigger({ store, openQueue, t }) {
       const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot);
@@ -409,6 +410,18 @@ window.__ModuleLoader__.load({
         },
         h(IconQueue),
         open > 0 ? h('span', { className: 'dsh-tq-badge' }, open > 99 ? '99+' : String(open)) : null,
+      );
+    }
+
+    /** The tab chip: the queue glyph plus the title captured when the tab opened. */
+    function TodoTabTitle({ useTabInfo }) {
+      const info = useTabInfo();
+      const text = info !== undefined && info.tab !== undefined && typeof info.tab.title === 'string' ? info.tab.title : '';
+      return h(
+        'span',
+        { className: 'dsh-tq-tabtitle' },
+        h('span', { className: 'dsh-tq-tabtitle-icon' }, h(IconQueue, { size: 13 })),
+        h('span', { className: 'dsh-tq-tabtitle-text' }, text),
       );
     }
 
@@ -886,7 +899,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'dsh-tq-head' },
-          h('span', { className: 'dsh-tq-title' }, t('title')),
+          h('span', { className: 'dsh-tq-title' }, h('span', { className: 'dsh-tq-title-icon' }, h(IconQueue)), t('title')),
           h('span', { className: 'dsh-tq-count' }, openCount > 0 ? t('count', { count: openCount }) : t('empty')),
           h('span', { className: 'dsh-tq-spacer' }),
           doneCount > 0
@@ -1142,6 +1155,7 @@ window.__ModuleLoader__.load({
                 order: 30,
                 title: () => t('title'),
                 description: () => t('composer.hint'),
+                icon: IconQueue,
               },
             ],
           }),
@@ -1150,6 +1164,10 @@ window.__ModuleLoader__.load({
 
       ctx.slots.inject('sidebar.right.pane.tab', () =>
         ctx.slots.register({ name: 'sidebar.right.pane.tab', key: TAB_ID, locale: NS }, TodoPanelBound),
+      );
+
+      ctx.slots.inject('sidebar.right.pane.tab.title', () =>
+        ctx.slots.register({ name: 'sidebar.right.pane.tab.title', key: TAB_ID }, TodoTabTitle),
       );
 
       ctx.slots.inject('conversation.session.header.actions', () =>

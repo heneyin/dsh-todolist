@@ -147,14 +147,23 @@ assert.equal(tab.guide.length, 1, 'the guide offers one entry');
 assert.equal(tab.guide[0].id, 'queue');
 assert.equal(typeof tab.guide[0].description, 'function');
 
-assert.deepEqual(injections, ['sidebar.right.pane.tab', 'conversation.session.header.actions']);
-assert.equal(slotRegistrations.length, 2, 'the page body and the header trigger are registered');
+assert.deepEqual(injections, [
+  'sidebar.right.pane.tab',
+  'sidebar.right.pane.tab.title',
+  'conversation.session.header.actions',
+]);
+assert.equal(slotRegistrations.length, 3, 'the page body, its tab title, and the header trigger are registered');
 assert.equal(slotRegistrations[0].options.name, 'sidebar.right.pane.tab');
 assert.equal(slotRegistrations[0].options.key, '@local/todo-queue');
 assert.equal(slotRegistrations[0].options.locale, 'todoQueue');
-assert.equal(slotRegistrations[1].options.name, 'conversation.session.header.actions');
-assert.equal(slotRegistrations[1].options.id, 'todo-queue');
+assert.equal(slotRegistrations[1].options.name, 'sidebar.right.pane.tab.title');
+assert.equal(slotRegistrations[1].options.key, '@local/todo-queue');
+assert.equal(slotRegistrations[1].options.locale, undefined, 'the title reads the captured title through useTabInfo');
+assert.equal(slotRegistrations[2].options.name, 'conversation.session.header.actions');
+assert.equal(slotRegistrations[2].options.id, 'todo-queue');
 assert.equal(typeof slotRegistrations[0].component, 'function');
 assert.equal(typeof slotRegistrations[1].component, 'function');
+assert.equal(typeof slotRegistrations[2].component, 'function');
+assert.equal(typeof tab.guide[0].icon, 'function', 'the guide card carries an icon component');
 
 console.log('smoke: ok —', tab.kind, 'tab,', slotRegistrations.length, 'slot registrations');
