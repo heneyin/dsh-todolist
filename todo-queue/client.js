@@ -31,6 +31,13 @@ window.__ModuleLoader__.load({
       'composer.add': '加入队列',
       'composer.target': '发送到',
       'composer.hint': '点 ▶ 立即发送；该会话正在忙时会排在当前任务结束后执行。',
+      'composer.attach': '添加图片',
+      'image.remove': '移除图片',
+      'image.tooLarge': '图片压缩后仍超过大小限制',
+      'image.limit': '每条待办最多 4 张图片',
+      'image.failed': '无法读取这张图片',
+      'image.full': '待办图片占用空间已满，请先删除一些图片',
+      'storage.full': '浏览器存储已满，改动可能未保存',
       'inline.add': '添加待办',
       'inline.placeholder': '写一条待办，Enter 加入这个会话',
       'inline.hint': 'Enter 加入 · Shift+Enter 换行 · Esc 关闭',
@@ -66,6 +73,13 @@ window.__ModuleLoader__.load({
       'composer.add': 'Add',
       'composer.target': 'Send to',
       'composer.hint': 'Press ▶ to send now; a busy session runs it after the current turn.',
+      'composer.attach': 'Add image',
+      'image.remove': 'Remove image',
+      'image.tooLarge': 'Image is still too large after compression',
+      'image.limit': 'Up to 4 images per task',
+      'image.failed': 'Could not read this image',
+      'image.full': 'Image storage for the queue is full; remove some images first',
+      'storage.full': 'Browser storage is full; changes may not be saved',
       'inline.add': 'Add task',
       'inline.placeholder': 'Write a task for this session, Enter to add',
       'inline.hint': 'Enter adds · Shift+Enter newline · Esc closes',
@@ -153,6 +167,16 @@ window.__ModuleLoader__.load({
 .dsh-tq-inline-input { width:100%; resize:none; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; line-height:1.5; padding:6px 8px; outline:none; }
 .dsh-tq-inline-input:focus { border-color:var(--dsw-alias-brand-primary); }
 .dsh-tq-inline-hint { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-inline-hint.is-error { color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-inline-foot { display:flex; align-items:center; gap:6px; }
+.dsh-tq-attach { flex:none; width:26px; height:26px; padding:0; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.dsh-tq-attach:hover { border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-thumbs { display:flex; flex-wrap:wrap; gap:4px; }
+.dsh-tq-thumb { position:relative; width:44px; height:44px; border-radius:6px; overflow:hidden; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.dsh-tq-thumb-remove { position:absolute; top:1px; right:1px; width:14px; height:14px; padding:0; border:0; border-radius:999px; background:var(--dsw-alias-bg-overlay); color:var(--dsw-alias-label-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:opacity .12s; }
+.dsh-tq-thumb:hover .dsh-tq-thumb-remove { opacity:1; }
+.dsh-tq-warn { font-size:10.5px; color:var(--dsw-alias-state-error-primary); }
 .dsh-tq-busy { flex:none; font-size:10.5px; color:var(--dsw-alias-state-success-primary); }
 .dsh-tq-row { display:flex; align-items:flex-start; gap:4px; padding:5px 4px; border-radius:8px; }
 .dsh-tq-row:hover { background:var(--dsw-alias-bg-layer-1); }
@@ -204,6 +228,107 @@ window.__ModuleLoader__.load({
       return 'request-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     }
 
+    /** At most this many images ride with one task. */
+    const MAX_IMAGES = 4;
+    /** Longest edge kept when re-encoding a picked image. */
+    const MAX_IMAGE_EDGE = 1200;
+    /** JPEG quality for the re-encoded image. */
+    const IMAGE_QUALITY = 0.78;
+    /** Per-image base64 budget, and the whole-queue budget, in characters. */
+    const MAX_IMAGE_CHARS = 700000;
+    const MAX_TOTAL_CHARS = 1800000;
+    const IMAGE_MEDIA_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
+    function newImageId() {
+      const source = window.crypto;
+      if (source !== undefined && typeof source.randomUUID === 'function') return source.randomUUID();
+      return 'image-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    /** Browser-preview URL for one stored image part. */
+    function imageDataUrl(image) {
+      return 'data:' + image.mediaType + ';base64,' + image.data;
+    }
+
+    function totalImageChars(items) {
+      let total = 0;
+      for (const item of items) {
+        if (!Array.isArray(item.images)) continue;
+        for (const image of item.images) total += image.data.length;
+      }
+      return total;
+    }
+
+    /**
+     * Re-encode one picked file to a bounded JPEG so a todo stays small enough
+     * for localStorage, and so the prompt part fits the host image limits.
+     * @param file - the picked or pasted File.
+     * @returns `{ image }` or `{ reason }`.
+     */
+    function prepareImage(file) {
+      return new Promise((resolve) => {
+        const type = file !== undefined && file !== null && typeof file.type === 'string' ? file.type : '';
+        if (!IMAGE_MEDIA_TYPES.includes(type) || typeof FileReader === 'undefined') {
+          resolve({ reason: 'failed' });
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => resolve({ reason: 'failed' });
+        reader.onload = () => {
+          const source = typeof reader.result === 'string' ? reader.result : '';
+          if (source === '') {
+            resolve({ reason: 'failed' });
+            return;
+          }
+          const image = new Image();
+          image.onerror = () => resolve({ reason: 'failed' });
+          image.onload = () => {
+            const width = image.width || 0;
+            const height = image.height || 0;
+            if (width < 1 || height < 1) {
+              resolve({ reason: 'failed' });
+              return;
+            }
+            const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(width, height));
+            const targetWidth = Math.max(1, Math.round(width * scale));
+            const targetHeight = Math.max(1, Math.round(height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+            const context = canvas.getContext('2d');
+            if (context === null) {
+              resolve({ reason: 'failed' });
+              return;
+            }
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, targetWidth, targetHeight);
+            context.drawImage(image, 0, 0, targetWidth, targetHeight);
+            const encoded = canvas.toDataURL('image/jpeg', IMAGE_QUALITY);
+            const comma = encoded.indexOf(',');
+            const data = comma < 0 ? '' : encoded.slice(comma + 1);
+            if (data === '') {
+              resolve({ reason: 'failed' });
+              return;
+            }
+            if (data.length > MAX_IMAGE_CHARS) {
+              resolve({ reason: 'too-large' });
+              return;
+            }
+            resolve({
+              image: {
+                id: newImageId(),
+                mediaType: 'image/jpeg',
+                data,
+                ...(typeof file.name === 'string' && file.name !== '' ? { name: file.name } : {}),
+              },
+            });
+          };
+          image.src = source;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     /** Normalize one persisted row; anything malformed is dropped. */
     function normalizeItem(raw) {
       if (raw === null || typeof raw !== 'object') return null;
@@ -219,6 +344,20 @@ window.__ModuleLoader__.load({
         createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
       };
       if (item.done && typeof raw.doneAt === 'number') item.doneAt = raw.doneAt;
+      if (Array.isArray(raw.images)) {
+        const images = [];
+        for (const candidate of raw.images) {
+          if (candidate === null || typeof candidate !== 'object') continue;
+          if (typeof candidate.id !== 'string' || typeof candidate.data !== 'string') continue;
+          if (candidate.data === '' || candidate.data.length > MAX_IMAGE_CHARS) continue;
+          if (!IMAGE_MEDIA_TYPES.includes(candidate.mediaType)) continue;
+          const image = { id: candidate.id, mediaType: candidate.mediaType, data: candidate.data };
+          if (typeof candidate.name === 'string' && candidate.name !== '') image.name = candidate.name;
+          images.push(image);
+          if (images.length >= MAX_IMAGES) break;
+        }
+        if (images.length > 0) item.images = images;
+      }
       return item;
     }
 
@@ -245,19 +384,23 @@ window.__ModuleLoader__.load({
     /** One browser-local queue with a uSES-compatible snapshot. */
     function createStore() {
       let items = readStored();
-      let snapshot = Object.freeze({ items });
+      let writeError = false;
+      let snapshot = Object.freeze({ items, writeError });
       const listeners = new Set();
 
       function publish(next, persist) {
         items = next;
-        snapshot = Object.freeze({ items: items.slice() });
+        let failed = false;
         if (persist) {
           try {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, items }));
           } catch {
-            /* A full or blocked storage must not break the in-memory queue. */
+            /* The in-memory queue stays usable; the panel surfaces the write failure. */
+            failed = true;
           }
         }
+        writeError = failed;
+        snapshot = Object.freeze({ items: items.slice(), writeError });
         for (const listener of Array.from(listeners)) {
           try {
             listener();
@@ -284,10 +427,23 @@ window.__ModuleLoader__.load({
         adopt() {
           publish(readStored(), false);
         },
-        add(sessionId, text) {
+        add(sessionId, text, images) {
           const value = text.trim();
-          if (value === '') return;
-          publish(items.concat([{ id: newId(), sessionId, text: value, done: false, createdAt: Date.now() }]), true);
+          if (value === '') return false;
+          const list = Array.isArray(images) ? images.slice(0, MAX_IMAGES) : [];
+          const next = items.concat([
+            {
+              id: newId(),
+              sessionId,
+              text: value,
+              done: false,
+              createdAt: Date.now(),
+              ...(list.length > 0 ? { images: list } : {}),
+            },
+          ]);
+          if (totalImageChars(next) > MAX_TOTAL_CHARS) return false;
+          publish(next, true);
+          return true;
         },
         setDone(id, done) {
           const index = indexOf(id);
@@ -313,6 +469,18 @@ window.__ModuleLoader__.load({
           if (index < 0) return;
           const next = items.slice();
           next.splice(index, 1);
+          publish(next, true);
+        },
+        removeImage(id, imageId) {
+          const index = indexOf(id);
+          if (index < 0) return;
+          const current = items[index];
+          if (!Array.isArray(current.images)) return;
+          if (!current.images.some((image) => image.id === imageId)) return;
+          const updated = { ...current, images: current.images.filter((image) => image.id !== imageId) };
+          if (updated.images.length === 0) delete updated.images;
+          const next = items.slice();
+          next[index] = updated;
           publish(next, true);
         },
         moveWithinGroup(id, offset) {
@@ -378,6 +546,38 @@ window.__ModuleLoader__.load({
         paths: ['M5 19l4-1 9.5-9.5a2.12 2.12 0 00-3-3L6 15z', 'M13.5 6.5l3 3'],
         size: 12,
       });
+    const IconImage = () =>
+      h(Glyph, {
+        paths: ['M4 5.5h16v13H4z', 'M4 15l4.5-4.5 4 4L16 11l4 4', 'M9.6 9.6a1.3 1.3 0 11-2.6 0 1.3 1.3 0 012.6 0z'],
+        size: 13,
+      });
+
+    /** Thumbnail strip shared by the row view, the bottom composer, and the inline editor. */
+    function ImageStrip({ images, onRemove, t }) {
+      if (!Array.isArray(images) || images.length === 0) return null;
+      return h(
+        'div',
+        { className: 'dsh-tq-thumbs' },
+        images.map((image) =>
+          h(
+            'div',
+            { key: image.id, className: 'dsh-tq-thumb' },
+            h('img', { src: imageDataUrl(image), alt: image.name !== undefined ? image.name : '' }),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-tq-thumb-remove',
+                title: t('image.remove'),
+                'aria-label': t('image.remove'),
+                onClick: () => onRemove(image.id),
+              },
+              h(IconClose),
+            ),
+          ),
+        ),
+      );
+    }
     const IconFolder = () =>
       h(Glyph, {
         paths: ['M3.5 7a2 2 0 012-2h3.7l2 2.2h7.3a2 2 0 012 2v7.6a2 2 0 01-2 2h-13a2 2 0 01-2-2z'],
@@ -445,10 +645,16 @@ window.__ModuleLoader__.load({
       const [inlineDraft, setInlineDraft] = React.useState('');
       const [editingId, setEditingId] = React.useState(undefined);
       const [editDraft, setEditDraft] = React.useState('');
+      const [draftImages, setDraftImages] = React.useState([]);
+      const [inlineImages, setInlineImages] = React.useState([]);
+      const [imageError, setImageError] = React.useState(undefined);
+      const [inlineImageError, setInlineImageError] = React.useState(undefined);
+      const [attachTarget, setAttachTarget] = React.useState('composer');
       const searchRef = React.useRef(null);
       const composerRef = React.useRef(null);
       const inlineRef = React.useRef(null);
       const editRef = React.useRef(null);
+      const fileRef = React.useRef(null);
       const dragId = React.useRef(undefined);
       const previousSession = React.useRef(sessionId);
 
@@ -687,8 +893,77 @@ window.__ModuleLoader__.load({
       function submit() {
         const text = draft.trim();
         if (text === '') return;
-        store.add(selected, text);
+        if (!store.add(selected, text, draftImages)) {
+          setImageError('full');
+          return;
+        }
         setDraft('');
+        setDraftImages([]);
+        setImageError(undefined);
+      }
+
+      function imageMessage(reason) {
+        if (reason === 'limit') return t('image.limit');
+        if (reason === 'too-large') return t('image.tooLarge');
+        if (reason === 'full') return t('image.full');
+        return t('image.failed');
+      }
+
+      async function addImageFiles(files, kind) {
+        const candidates = Array.from(files === undefined || files === null ? [] : files).filter(
+          (file) =>
+            file !== null &&
+            file !== undefined &&
+            typeof file.type === 'string' &&
+            IMAGE_MEDIA_TYPES.includes(file.type),
+        );
+        if (candidates.length === 0) return;
+        const setError = kind === 'inline' ? setInlineImageError : setImageError;
+        const current = kind === 'inline' ? inlineImages : draftImages;
+        const room = MAX_IMAGES - current.length;
+        if (room <= 0) {
+          setError('limit');
+          return;
+        }
+        let error;
+        const prepared = [];
+        for (const file of candidates) {
+          const result = await prepareImage(file);
+          if (result.image !== undefined) prepared.push(result.image);
+          else if (error === undefined) error = result.reason;
+        }
+        if (prepared.length > room) error = error ?? 'limit';
+        if (prepared.length > 0) {
+          const setter = kind === 'inline' ? setInlineImages : setDraftImages;
+          setter(current.concat(prepared.slice(0, room)));
+        }
+        setError(error);
+      }
+
+      function openFilePicker(kind) {
+        setAttachTarget(kind);
+        if (kind === 'inline') setInlineImageError(undefined);
+        else setImageError(undefined);
+        const node = fileRef.current;
+        if (node !== null) {
+          node.value = '';
+          node.click();
+        }
+      }
+
+      function onFileInput(event) {
+        const files = event.target.files;
+        event.target.value = '';
+        void addImageFiles(files, attachTarget);
+      }
+
+      function onPasteImages(event, kind) {
+        const data = event.clipboardData;
+        if (data === null || data === undefined) return;
+        const files = Array.from(data.files === undefined || data.files === null ? [] : data.files);
+        if (!files.some((file) => typeof file.type === 'string' && IMAGE_MEDIA_TYPES.includes(file.type))) return;
+        event.preventDefault();
+        void addImageFiles(files, kind);
       }
 
       function startEdit(item) {
@@ -716,11 +991,22 @@ window.__ModuleLoader__.load({
           return next;
         });
         try {
+          const content = [{ type: 'text', text: item.text }];
+          if (Array.isArray(item.images)) {
+            for (const image of item.images) {
+              content.push({
+                type: 'image',
+                mediaType: image.mediaType,
+                data: image.data,
+                ...(image.name !== undefined ? { name: image.name } : {}),
+              });
+            }
+          }
           const result = await sendPrompt({
             requestId: newRequestId(),
             sessionId: item.sessionId,
             mode: 'queue',
-            content: [{ type: 'text', text: item.text }],
+            content,
             clientTimeZone,
           });
           if (result !== undefined && result !== null && result.ok === true) {
@@ -843,6 +1129,13 @@ window.__ModuleLoader__.load({
                   },
                   item.text,
                 ),
+            item.images !== undefined && item.images.length > 0
+              ? h(ImageStrip, {
+                  images: item.images,
+                  onRemove: (imageId) => store.removeImage(item.id, imageId),
+                  t,
+                })
+              : null,
             isSending ? h('div', { className: 'dsh-tq-note' }, t('row.sending')) : null,
             error !== undefined ? h('div', { className: 'dsh-tq-note is-error' }, error) : null,
           ),
@@ -906,6 +1199,7 @@ window.__ModuleLoader__.load({
             ? h('button', { type: 'button', className: 'dsh-tq-link', onClick: () => store.clearDone() }, t('clearDone'))
             : null,
         ),
+        state.writeError === true ? h('div', { className: 'dsh-tq-warn' }, t('storage.full')) : null,
         groups.length === 0
           ? h(
               'div',
@@ -984,11 +1278,14 @@ window.__ModuleLoader__.load({
                                 placeholder: t('inline.placeholder'),
                                 'aria-label': t('inline.placeholder'),
                                 onChange: (event) => setInlineDraft(event.target.value),
+                                onPaste: (event) => onPasteImages(event, 'inline'),
                                 onKeyDown: (event) => {
                                   if (event.key === 'Escape') {
                                     event.preventDefault();
                                     setInlineFor(undefined);
                                     setInlineDraft('');
+                                    setInlineImages([]);
+                                    setInlineImageError(undefined);
                                     return;
                                   }
                                   if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
@@ -997,11 +1294,40 @@ window.__ModuleLoader__.load({
                                   event.preventDefault();
                                   const text = inlineDraft.trim();
                                   if (text === '') return;
-                                  store.add(group.sessionId, text);
+                                  if (!store.add(group.sessionId, text, inlineImages)) {
+                                    setInlineImageError('full');
+                                    return;
+                                  }
                                   setInlineDraft('');
+                                  setInlineImages([]);
+                                  setInlineImageError(undefined);
                                 },
                               }),
-                              h('div', { className: 'dsh-tq-inline-hint' }, t('inline.hint')),
+                              h(ImageStrip, {
+                                images: inlineImages,
+                                onRemove: (imageId) =>
+                                  setInlineImages((current) => current.filter((image) => image.id !== imageId)),
+                                t,
+                              }),
+                              inlineImageError !== undefined
+                                ? h('div', { className: 'dsh-tq-inline-hint is-error' }, imageMessage(inlineImageError))
+                                : null,
+                              h(
+                                'div',
+                                { className: 'dsh-tq-inline-foot' },
+                                h(
+                                  'button',
+                                  {
+                                    type: 'button',
+                                    className: 'dsh-tq-attach',
+                                    title: t('composer.attach'),
+                                    'aria-label': t('composer.attach'),
+                                    onClick: () => openFilePicker('inline'),
+                                  },
+                                  h(IconImage),
+                                ),
+                                h('div', { className: 'dsh-tq-inline-hint' }, t('inline.hint')),
+                              ),
                             )
                           : h(
                               'button',
@@ -1011,6 +1337,8 @@ window.__ModuleLoader__.load({
                                 title: t('inline.add') + ' · ' + sessionTitle,
                                 onClick: () => {
                                   setInlineDraft('');
+                                  setInlineImages([]);
+                                  setInlineImageError(undefined);
                                   setInlineFor(group.sessionId);
                                 },
                               },
@@ -1085,15 +1413,35 @@ window.__ModuleLoader__.load({
             placeholder: t('composer.placeholder'),
             'aria-label': t('composer.placeholder'),
             onChange: (event) => setDraft(event.target.value),
+            onPaste: (event) => onPasteImages(event, 'composer'),
             onKeyDown: (event) => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
               event.preventDefault();
               submit();
             },
           }),
+          h(ImageStrip, {
+            images: draftImages,
+            onRemove: (imageId) => setDraftImages((current) => current.filter((image) => image.id !== imageId)),
+            t,
+          }),
+          imageError !== undefined
+            ? h('div', { className: 'dsh-tq-inline-hint is-error' }, imageMessage(imageError))
+            : null,
           h(
             'div',
             { className: 'dsh-tq-foot' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-tq-attach',
+                title: t('composer.attach'),
+                'aria-label': t('composer.attach'),
+                onClick: () => openFilePicker('composer'),
+              },
+              h(IconImage),
+            ),
             h(
               'button',
               {
@@ -1122,6 +1470,14 @@ window.__ModuleLoader__.load({
               onClick: submit,
             }, t('composer.add')),
           ),
+          h('input', {
+            ref: fileRef,
+            type: 'file',
+            accept: 'image/*',
+            multiple: true,
+            style: { display: 'none' },
+            onChange: onFileInput,
+          }),
           selectedSummary !== undefined && selectedSummary.running
             ? h('div', { className: 'dsh-tq-hint' }, t('session.busy') + ' · ' + t('composer.hint'))
             : h('div', { className: 'dsh-tq-hint' }, t('composer.hint')),
