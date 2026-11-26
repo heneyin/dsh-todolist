@@ -31,6 +31,9 @@ window.__ModuleLoader__.load({
       'composer.add': '加入队列',
       'composer.target': '发送到',
       'composer.hint': '点 ▶ 立即发送；该会话正在忙时会排在当前任务结束后执行。',
+      'inline.add': '添加待办',
+      'inline.placeholder': '写一条待办，Enter 加入这个会话',
+      'inline.hint': 'Enter 加入 · Shift+Enter 换行 · Esc 关闭',
       'picker.placeholder': '搜索会话或工作区',
       'picker.empty': '没有匹配的会话',
       'picker.other': '未归入工作区',
@@ -62,6 +65,9 @@ window.__ModuleLoader__.load({
       'composer.add': 'Add',
       'composer.target': 'Send to',
       'composer.hint': 'Press ▶ to send now; a busy session runs it after the current turn.',
+      'inline.add': 'Add task',
+      'inline.placeholder': 'Write a task for this session, Enter to add',
+      'inline.hint': 'Enter adds · Shift+Enter newline · Esc closes',
       'picker.placeholder': 'Search sessions or workspaces',
       'picker.empty': 'No matching sessions',
       'picker.other': 'Other sessions',
@@ -135,6 +141,12 @@ window.__ModuleLoader__.load({
 .dsh-tq-group-head { display:flex; align-items:center; gap:6px; padding:0 2px 3px; min-width:0; }
 .dsh-tq-group-title { flex:1 1 auto; font-size:11.5px; font-weight:600; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .dsh-tq-group-count { flex:none; font-size:10.5px; color:var(--dsw-alias-label-secondary); border:1px solid var(--dsw-alias-border-l1); border-radius:999px; padding:0 6px; line-height:16px; }
+.dsh-tq-addtodo { align-self:flex-start; display:inline-flex; align-items:center; gap:4px; margin:1px 0 0 2px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11.5px; padding:3px 6px; cursor:pointer; }
+.dsh-tq-addtodo:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-inline { display:flex; flex-direction:column; gap:4px; padding:2px 0 0 2px; }
+.dsh-tq-inline-input { width:100%; resize:none; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; line-height:1.5; padding:6px 8px; outline:none; }
+.dsh-tq-inline-input:focus { border-color:var(--dsw-alias-brand-primary); }
+.dsh-tq-inline-hint { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
 .dsh-tq-busy { flex:none; font-size:10.5px; color:var(--dsw-alias-state-success-primary); }
 .dsh-tq-row { display:flex; align-items:flex-start; gap:4px; padding:5px 4px; border-radius:8px; }
 .dsh-tq-row:hover { background:var(--dsw-alias-bg-layer-1); }
@@ -399,8 +411,11 @@ window.__ModuleLoader__.load({
       const [pickerOpen, setPickerOpen] = React.useState(false);
       const [query, setQuery] = React.useState('');
       const [activeIndex, setActiveIndex] = React.useState(0);
+      const [inlineFor, setInlineFor] = React.useState(undefined);
+      const [inlineDraft, setInlineDraft] = React.useState('');
       const searchRef = React.useRef(null);
       const composerRef = React.useRef(null);
+      const inlineRef = React.useRef(null);
       const dragId = React.useRef(undefined);
       const previousSession = React.useRef(sessionId);
 
@@ -410,6 +425,12 @@ window.__ModuleLoader__.load({
         previousSession.current = sessionId;
         setTarget((current) => (current === previous ? sessionId : current));
       }, [sessionId]);
+
+      React.useEffect(() => {
+        if (inlineFor === undefined) return;
+        const node = inlineRef.current;
+        if (node !== null) node.focus();
+      }, [inlineFor]);
 
       React.useEffect(() => {
         if (!pickerOpen) return;
@@ -862,6 +883,50 @@ window.__ModuleLoader__.load({
                             : null,
                         ),
                         group.items.map(renderRow),
+                        inlineFor === group.sessionId
+                          ? h(
+                              'div',
+                              { className: 'dsh-tq-inline' },
+                              h('textarea', {
+                                ref: inlineRef,
+                                className: 'dsh-tq-inline-input',
+                                value: inlineDraft,
+                                rows: 2,
+                                placeholder: t('inline.placeholder'),
+                                'aria-label': t('inline.placeholder'),
+                                onChange: (event) => setInlineDraft(event.target.value),
+                                onKeyDown: (event) => {
+                                  if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    setInlineFor(undefined);
+                                    setInlineDraft('');
+                                    return;
+                                  }
+                                  if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
+                                    return;
+                                  }
+                                  event.preventDefault();
+                                  const text = inlineDraft.trim();
+                                  if (text === '') return;
+                                  store.add(group.sessionId, text);
+                                  setInlineDraft('');
+                                },
+                              }),
+                              h('div', { className: 'dsh-tq-inline-hint' }, t('inline.hint')),
+                            )
+                          : h(
+                              'button',
+                              {
+                                type: 'button',
+                                className: 'dsh-tq-addtodo',
+                                title: t('inline.add') + ' · ' + sessionTitle,
+                                onClick: () => {
+                                  setInlineDraft('');
+                                  setInlineFor(group.sessionId);
+                                },
+                              },
+                              '+ ' + t('inline.add'),
+                            ),
                       );
                     }),
                   ),
