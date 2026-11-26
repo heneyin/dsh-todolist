@@ -43,6 +43,7 @@ window.__ModuleLoader__.load({
       'row.send': '发送并执行',
       'row.sending': '发送中…',
       'row.remove': '删除',
+      'row.edit': '修改内容',
       'row.up': '上移',
       'row.down': '下移',
       'row.toggle': '标记完成或恢复',
@@ -77,6 +78,7 @@ window.__ModuleLoader__.load({
       'row.send': 'Send and run',
       'row.sending': 'Sending…',
       'row.remove': 'Delete',
+      'row.edit': 'Edit task',
       'row.up': 'Move up',
       'row.down': 'Move down',
       'row.toggle': 'Toggle done',
@@ -157,6 +159,7 @@ window.__ModuleLoader__.load({
 .dsh-tq-check[data-done="true"] { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
 .dsh-tq-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .dsh-tq-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.5; }
+.dsh-tq-edit { width:100%; resize:none; border:1px solid var(--dsw-alias-brand-primary); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12.5px; line-height:1.5; padding:6px 8px; outline:none; }
 .dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; }
 .dsh-tq-note { font-size:11px; color:var(--dsw-alias-label-secondary); }
@@ -292,6 +295,15 @@ window.__ModuleLoader__.load({
           next[index] = updated;
           publish(next, true);
         },
+        setText(id, text) {
+          const value = text.trim();
+          if (value === '') return;
+          const index = indexOf(id);
+          if (index < 0 || items[index].text === value) return;
+          const next = items.slice();
+          next[index] = { ...next[index], text: value };
+          publish(next, true);
+        },
         remove(id) {
           const index = indexOf(id);
           if (index < 0) return;
@@ -357,6 +369,11 @@ window.__ModuleLoader__.load({
     const IconCheck = () => h(Glyph, { paths: ['M4.5 12.5l5 5 10-11'], size: 11, width: 2.6 });
     const IconClose = () => h(Glyph, { paths: ['M6 6l12 12M18 6L6 18'], size: 12, width: 2 });
     const IconChevron = () => h(Glyph, { paths: ['M6 9l6 6 6-6'], size: 12, width: 2 });
+    const IconPencil = () =>
+      h(Glyph, {
+        paths: ['M5 19l4-1 9.5-9.5a2.12 2.12 0 00-3-3L6 15z', 'M13.5 6.5l3 3'],
+        size: 12,
+      });
     const IconFolder = () =>
       h(Glyph, {
         paths: ['M3.5 7a2 2 0 012-2h3.7l2 2.2h7.3a2 2 0 012 2v7.6a2 2 0 01-2 2h-13a2 2 0 01-2-2z'],
@@ -413,9 +430,12 @@ window.__ModuleLoader__.load({
       const [activeIndex, setActiveIndex] = React.useState(0);
       const [inlineFor, setInlineFor] = React.useState(undefined);
       const [inlineDraft, setInlineDraft] = React.useState('');
+      const [editingId, setEditingId] = React.useState(undefined);
+      const [editDraft, setEditDraft] = React.useState('');
       const searchRef = React.useRef(null);
       const composerRef = React.useRef(null);
       const inlineRef = React.useRef(null);
+      const editRef = React.useRef(null);
       const dragId = React.useRef(undefined);
       const previousSession = React.useRef(sessionId);
 
@@ -431,6 +451,15 @@ window.__ModuleLoader__.load({
         const node = inlineRef.current;
         if (node !== null) node.focus();
       }, [inlineFor]);
+
+      React.useEffect(() => {
+        if (editingId === undefined) return;
+        const node = editRef.current;
+        if (node !== null) {
+          node.focus();
+          node.setSelectionRange(node.value.length, node.value.length);
+        }
+      }, [editingId]);
 
       React.useEffect(() => {
         if (!pickerOpen) return;
@@ -649,6 +678,21 @@ window.__ModuleLoader__.load({
         setDraft('');
       }
 
+      function startEdit(item) {
+        setEditDraft(item.text);
+        setEditingId(item.id);
+      }
+
+      function commitEdit() {
+        const text = editDraft.trim();
+        if (text !== '' && editingId !== undefined) store.setText(editingId, text);
+        setEditingId(undefined);
+      }
+
+      function cancelEdit() {
+        setEditingId(undefined);
+      }
+
       async function send(item) {
         if (sending[item.id] === true) return;
         setSending((current) => ({ ...current, [item.id]: true }));
@@ -752,55 +796,87 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'dsh-tq-main' },
-            h(
-              'div',
-              {
-                className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
-                title: isLong && !isExpanded ? t('row.expand') : undefined,
-                onClick: isLong
-                  ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
-                  : undefined,
-              },
-              item.text,
-            ),
+            editingId === item.id
+              ? h('textarea', {
+                  ref: editRef,
+                  className: 'dsh-tq-edit',
+                  value: editDraft,
+                  rows: Math.min(6, Math.max(2, Math.ceil(editDraft.length / 38))),
+                  placeholder: t('inline.placeholder'),
+                  'aria-label': t('row.edit'),
+                  onChange: (event) => setEditDraft(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault();
+                      cancelEdit();
+                      return;
+                    }
+                    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      commitEdit();
+                    }
+                  },
+                  onBlur: () => commitEdit(),
+                })
+              : h(
+                  'div',
+                  {
+                    className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
+                    title: isLong && !isExpanded ? t('row.expand') : undefined,
+                    onClick: isLong
+                      ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
+                      : undefined,
+                    onDoubleClick: () => startEdit(item),
+                  },
+                  item.text,
+                ),
             isSending ? h('div', { className: 'dsh-tq-note' }, t('row.sending')) : null,
             error !== undefined ? h('div', { className: 'dsh-tq-note is-error' }, error) : null,
           ),
-          h(
-            'div',
-            { className: 'dsh-tq-actions' },
-            h('button', {
-              type: 'button',
-              className: 'dsh-tq-icon',
-              title: t('row.up'),
-              'aria-label': t('row.up'),
-              onClick: () => store.moveWithinGroup(item.id, -1),
-            }, h(IconUp)),
-            h('button', {
-              type: 'button',
-              className: 'dsh-tq-icon',
-              title: t('row.down'),
-              'aria-label': t('row.down'),
-              onClick: () => store.moveWithinGroup(item.id, 1),
-            }, h(IconDown)),
-            h('button', {
-              type: 'button',
-              className: 'dsh-tq-icon dsh-tq-send',
-              title: t('row.send'),
-              'aria-label': t('row.send'),
-              disabled: item.done || isSending,
-              onClick: () => {
-                void send(item);
-              },
-            }, h(IconSend)),
-            h('button', {
-              type: 'button',
-              className: 'dsh-tq-icon',
-              title: t('row.remove'),
-              'aria-label': t('row.remove'),
-              onClick: () => store.remove(item.id),
-            }, h(IconClose)),
-          ),
+          editingId === item.id
+            ? null
+            : h(
+                'div',
+                { className: 'dsh-tq-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-tq-icon',
+                  title: t('row.up'),
+                  'aria-label': t('row.up'),
+                  onClick: () => store.moveWithinGroup(item.id, -1),
+                }, h(IconUp)),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-tq-icon',
+                  title: t('row.down'),
+                  'aria-label': t('row.down'),
+                  onClick: () => store.moveWithinGroup(item.id, 1),
+                }, h(IconDown)),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-tq-icon',
+                  title: t('row.edit'),
+                  'aria-label': t('row.edit'),
+                  onClick: () => startEdit(item),
+                }, h(IconPencil)),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-tq-icon dsh-tq-send',
+                  title: t('row.send'),
+                  'aria-label': t('row.send'),
+                  disabled: item.done || isSending,
+                  onClick: () => {
+                    void send(item);
+                  },
+                }, h(IconSend)),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-tq-icon',
+                  title: t('row.remove'),
+                  'aria-label': t('row.remove'),
+                  onClick: () => store.remove(item.id),
+                }, h(IconClose)),
+              ),
         );
       }
 
