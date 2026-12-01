@@ -50,6 +50,8 @@ window.__ModuleLoader__.load({
       'row.send': '发送并执行',
       'row.sending': '发送中…',
       'row.remove': '删除',
+      'meta.created': '创建 {time}',
+      'meta.done': '完成 {time}',
       'row.edit': '修改内容',
       'row.up': '上移',
       'row.down': '下移',
@@ -97,6 +99,8 @@ window.__ModuleLoader__.load({
       'row.send': 'Send and run',
       'row.sending': 'Sending…',
       'row.remove': 'Delete',
+      'meta.created': 'Created {time}',
+      'meta.done': 'Done {time}',
       'row.edit': 'Edit task',
       'row.up': 'Move up',
       'row.down': 'Move down',
@@ -212,6 +216,9 @@ window.__ModuleLoader__.load({
 .dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; }
 .dsh-tq-note { font-size:11px; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-meta { display:flex; align-items:center; gap:4px; font-size:10.5px; line-height:1.4; color:var(--dsw-alias-label-secondary); opacity:.9; }
+.dsh-tq-meta > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dsh-tq-meta-sep { flex:none; opacity:.6; }
 .dsh-tq-note.is-error { color:var(--dsw-alias-state-error-primary); overflow-wrap:anywhere; }
 .dsh-tq-actions { flex:none; display:flex; align-items:center; gap:1px; opacity:0; transition:opacity .12s; }
 .dsh-tq-row:hover .dsh-tq-actions, .dsh-tq-row:focus-within .dsh-tq-actions { opacity:1; }
@@ -249,6 +256,22 @@ window.__ModuleLoader__.load({
       const source = window.crypto;
       if (source !== undefined && typeof source.randomUUID === 'function') return source.randomUUID();
       return 'request-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    /** Compact local timestamp for the row meta line. */
+    function formatShortTime(ms) {
+      if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '—';
+      const date = new Date(ms);
+      const pad = (value) => String(value).padStart(2, '0');
+      return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    /** Full local timestamp for the tooltip. */
+    function formatFullTime(ms) {
+      if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '';
+      const date = new Date(ms);
+      const pad = (value) => String(value).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
     /** At most this many images ride with one task. */
@@ -1222,6 +1245,15 @@ window.__ModuleLoader__.load({
                   t,
                 })
               : null,
+            h(
+              'div',
+              { className: 'dsh-tq-meta' },
+              h('span', { title: formatFullTime(item.createdAt) }, t('meta.created', { time: formatShortTime(item.createdAt) })),
+              item.done && typeof item.doneAt === 'number' ? h('span', { className: 'dsh-tq-meta-sep' }, '·') : null,
+              item.done && typeof item.doneAt === 'number'
+                ? h('span', { title: formatFullTime(item.doneAt) }, t('meta.done', { time: formatShortTime(item.doneAt) }))
+                : null,
+            ),
             isSending ? h('div', { className: 'dsh-tq-note' }, t('row.sending')) : null,
             error !== undefined ? h('div', { className: 'dsh-tq-note is-error' }, error) : null,
           ),
