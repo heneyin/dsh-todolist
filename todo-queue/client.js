@@ -54,6 +54,7 @@ window.__ModuleLoader__.load({
       'meta.done': '完成 {time}',
       'time.today': '今天',
       'time.yesterday': '昨天',
+      'edit.hint': 'Enter 保存 · Esc 取消',
       'row.edit': '修改内容',
       'row.up': '上移',
       'row.down': '下移',
@@ -105,6 +106,7 @@ window.__ModuleLoader__.load({
       'meta.done': 'Done {time}',
       'time.today': 'Today',
       'time.yesterday': 'Yesterday',
+      'edit.hint': 'Enter saves · Esc cancels',
       'row.edit': 'Edit task',
       'row.up': 'Move up',
       'row.down': 'Move down',
@@ -217,6 +219,15 @@ window.__ModuleLoader__.load({
 .dsh-tq-pri-pick[data-priority="high"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
 .dsh-tq-pri-pick[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
 .dsh-tq-edit { width:100%; resize:none; border:1px solid var(--dsw-alias-brand-primary); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12.5px; line-height:1.5; padding:6px 8px; outline:none; }
+.dsh-tq-editbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.dsh-tq-pri-seg { display:inline-flex; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; overflow:hidden; }
+.dsh-tq-pri-opt { border:0; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; line-height:1.5; padding:3px 8px; cursor:pointer; }
+.dsh-tq-pri-opt + .dsh-tq-pri-opt { border-left:1px solid var(--dsw-alias-border-l1); }
+.dsh-tq-pri-opt[data-priority="high"] { color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-pri-opt[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
+.dsh-tq-pri-opt[data-active="true"] { background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-pri-opt[data-active="true"][data-priority="normal"] { color:var(--dsw-alias-label-primary); }
+.dsh-tq-edit-hint { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
 .dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; }
 .dsh-tq-note { font-size:11px; color:var(--dsw-alias-label-secondary); }
@@ -572,6 +583,24 @@ window.__ModuleLoader__.load({
           next[index] = updated;
           publish(next, true);
         },
+        addImage(id, image) {
+          if (image === undefined || image === null || typeof image.data !== 'string' || image.data === '') {
+            return 'missing';
+          }
+          const index = indexOf(id);
+          if (index < 0) return 'missing';
+          const current = items[index];
+          const list = Array.isArray(current.images) ? current.images : [];
+          if (list.length >= MAX_IMAGES) return 'limit';
+          const updated = { ...current, images: list.concat([image]) };
+          const probe = items.slice();
+          probe[index] = updated;
+          if (totalImageChars(probe) > MAX_TOTAL_CHARS) return 'full';
+          const next = items.slice();
+          next[index] = updated;
+          publish(next, true);
+          return 'ok';
+        },
         moveWithinGroup(id, offset) {
           const index = indexOf(id);
           if (index < 0) return;
@@ -660,6 +689,7 @@ window.__ModuleLoader__.load({
                 className: 'dsh-tq-thumb-remove',
                 title: t('image.remove'),
                 'aria-label': t('image.remove'),
+                onMouseDown: (event) => event.preventDefault(),
                 onClick: () => onRemove(image.id),
               },
               h(IconClose),
@@ -739,6 +769,7 @@ window.__ModuleLoader__.load({
       const [inlineImages, setInlineImages] = React.useState([]);
       const [imageError, setImageError] = React.useState(undefined);
       const [inlineImageError, setInlineImageError] = React.useState(undefined);
+      const [editImageError, setEditImageError] = React.useState(undefined);
       const [draftPriority, setDraftPriority] = React.useState('normal');
       const [inlinePriority, setInlinePriority] = React.useState('normal');
       const [attachTarget, setAttachTarget] = React.useState('composer');
@@ -1033,9 +1064,37 @@ window.__ModuleLoader__.load({
         setError(error);
       }
 
+      async function addImagesToEditing(files) {
+        const targetId = editingId;
+        if (targetId === undefined) return;
+        const candidates = Array.from(files === undefined || files === null ? [] : files).filter(
+          (file) =>
+            file !== null &&
+            file !== undefined &&
+            typeof file.type === 'string' &&
+            IMAGE_MEDIA_TYPES.includes(file.type),
+        );
+        if (candidates.length === 0) return;
+        setEditImageError(undefined);
+        let error;
+        for (const file of candidates) {
+          const result = await prepareImage(file);
+          if (result.image === undefined) {
+            if (error === undefined) error = result.reason;
+            continue;
+          }
+          const outcome = store.addImage(targetId, result.image);
+          if (outcome === 'ok') continue;
+          if (error === undefined) error = outcome;
+          break;
+        }
+        if (error !== undefined) setEditImageError(error);
+      }
+
       function openFilePicker(kind) {
         setAttachTarget(kind);
         if (kind === 'inline') setInlineImageError(undefined);
+        else if (kind === 'edit') setEditImageError(undefined);
         else setImageError(undefined);
         const node = fileRef.current;
         if (node !== null) {
@@ -1047,6 +1106,10 @@ window.__ModuleLoader__.load({
       function onFileInput(event) {
         const files = event.target.files;
         event.target.value = '';
+        if (attachTarget === 'edit') {
+          void addImagesToEditing(files);
+          return;
+        }
         void addImageFiles(files, attachTarget);
       }
 
@@ -1056,11 +1119,16 @@ window.__ModuleLoader__.load({
         const files = Array.from(data.files === undefined || data.files === null ? [] : data.files);
         if (!files.some((file) => typeof file.type === 'string' && IMAGE_MEDIA_TYPES.includes(file.type))) return;
         event.preventDefault();
+        if (kind === 'edit') {
+          void addImagesToEditing(files);
+          return;
+        }
         void addImageFiles(files, kind);
       }
 
       function startEdit(item) {
         setEditDraft(item.text);
+        setEditImageError(undefined);
         setEditingId(item.id);
       }
 
@@ -1239,6 +1307,7 @@ window.__ModuleLoader__.load({
                         commitEdit();
                       }
                     },
+                    onPaste: (event) => onPasteImages(event, 'edit'),
                     onBlur: () => commitEdit(),
                   })
                 : h(
@@ -1254,6 +1323,46 @@ window.__ModuleLoader__.load({
                     item.text,
                   ),
             ),
+            editingId === item.id
+              ? h(
+                  'div',
+                  { className: 'dsh-tq-editbar', onMouseDown: (event) => event.preventDefault() },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dsh-tq-attach',
+                      title: t('composer.attach'),
+                      'aria-label': t('composer.attach'),
+                      onClick: () => openFilePicker('edit'),
+                    },
+                    h(IconImage),
+                  ),
+                  h(
+                    'div',
+                    { className: 'dsh-tq-pri-seg' },
+                    ['high', 'normal', 'low'].map((level) =>
+                      h(
+                        'button',
+                        {
+                          key: level,
+                          type: 'button',
+                          className: 'dsh-tq-pri-opt',
+                          'data-priority': level,
+                          'data-active': item.priority === level ? 'true' : 'false',
+                          title: t(priorityLabelKey(level)),
+                          onClick: () => store.setPriority(item.id, level),
+                        },
+                        t(priorityLabelKey(level)),
+                      ),
+                    ),
+                  ),
+                  h('span', { className: 'dsh-tq-edit-hint' }, t('edit.hint')),
+                )
+              : null,
+            editingId === item.id && editImageError !== undefined
+              ? h('div', { className: 'dsh-tq-inline-hint is-error' }, imageMessage(editImageError))
+              : null,
             item.images !== undefined && item.images.length > 0
               ? h(ImageStrip, {
                   images: item.images,
