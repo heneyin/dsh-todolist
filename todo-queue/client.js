@@ -55,6 +55,8 @@ window.__ModuleLoader__.load({
       'time.today': '今天',
       'time.yesterday': '昨天',
       'edit.hint': 'Enter 保存 · Esc 取消',
+      'fold.show': '显示全部（{count}）',
+      'fold.hide': '收起已完成',
       'row.edit': '修改内容',
       'row.up': '上移',
       'row.down': '下移',
@@ -107,6 +109,8 @@ window.__ModuleLoader__.load({
       'time.today': 'Today',
       'time.yesterday': 'Yesterday',
       'edit.hint': 'Enter saves · Esc cancels',
+      'fold.show': 'Show all ({count})',
+      'fold.hide': 'Collapse done',
       'row.edit': 'Edit task',
       'row.up': 'Move up',
       'row.down': 'Move down',
@@ -302,6 +306,8 @@ window.__ModuleLoader__.load({
 
     /** At most this many images ride with one task. */
     const MAX_IMAGES = 4;
+    /** Above this many rows, older completed todos fold away. */
+    const FOLD_LIMIT = 10;
     /** Longest edge kept when re-encoding a picked image. */
     const MAX_IMAGE_EDGE = 1200;
     /** JPEG quality for the re-encoded image. */
@@ -765,6 +771,7 @@ window.__ModuleLoader__.load({
       const [inlineDraft, setInlineDraft] = React.useState('');
       const [editingId, setEditingId] = React.useState(undefined);
       const [editDraft, setEditDraft] = React.useState('');
+      const [showAll, setShowAll] = React.useState(false);
       const [draftImages, setDraftImages] = React.useState([]);
       const [inlineImages, setInlineImages] = React.useState([]);
       const [imageError, setImageError] = React.useState(undefined);
@@ -793,6 +800,10 @@ window.__ModuleLoader__.load({
         const node = inlineRef.current;
         if (node !== null) node.focus();
       }, [inlineFor]);
+
+      React.useEffect(() => {
+        if (state.items.length <= FOLD_LIMIT) setShowAll(false);
+      }, [state.items.length]);
 
       React.useEffect(() => {
         if (editingId === undefined) return;
@@ -848,6 +859,27 @@ window.__ModuleLoader__.load({
 
       const openCount = state.items.filter((item) => !item.done).length;
       const doneCount = state.items.length - openCount;
+
+      /**
+       * Too many rows: fold older completed ones and keep at most 10 rows visible
+       * (all pending first, then the most recently completed). "显示全部" unfolds.
+       */
+      let visibleIds = null;
+      let foldedCount = 0;
+      if (!showAll && state.items.length > FOLD_LIMIT) {
+        const unfinished = state.items.filter((item) => !item.done);
+        const completed = state.items
+          .filter((item) => item.done)
+          .sort((left, right) => (right.doneAt ?? right.createdAt) - (left.doneAt ?? left.createdAt));
+        const room = Math.max(0, FOLD_LIMIT - unfinished.length);
+        const shownCompleted = completed.slice(0, room);
+        foldedCount = completed.length - shownCompleted.length;
+        if (foldedCount > 0) {
+          visibleIds = new Set();
+          for (const item of unfinished) visibleIds.add(item.id);
+          for (const item of shownCompleted) visibleIds.add(item.id);
+        }
+      }
 
       /** Session id -> owning workspace, for the picker groups. */
       const workspaceBySession = new Map();
@@ -1436,6 +1468,19 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsh-tq-title' }, h('span', { className: 'dsh-tq-title-icon' }, h(IconQueue)), t('title')),
           h('span', { className: 'dsh-tq-count' }, openCount > 0 ? t('count', { count: openCount }) : t('empty')),
           h('span', { className: 'dsh-tq-spacer' }),
+          foldedCount > 0
+            ? h(
+                'button',
+                { type: 'button', className: 'dsh-tq-link', onClick: () => setShowAll(true) },
+                t('fold.show', { count: foldedCount }),
+              )
+            : showAll && state.items.length > FOLD_LIMIT && state.items.some((item) => item.done)
+              ? h(
+                  'button',
+                  { type: 'button', className: 'dsh-tq-link', onClick: () => setShowAll(false) },
+                  t('fold.hide'),
+                )
+              : null,
           doneCount > 0
             ? h('button', { type: 'button', className: 'dsh-tq-link', onClick: () => store.clearDone() }, t('clearDone'))
             : null,
@@ -1452,8 +1497,15 @@ window.__ModuleLoader__.load({
               'div',
               { className: 'dsh-tq-list' },
               workspaceGroups.map((workspaceGroup) => {
-                const workspaceOpen = workspaceGroup.sessions.reduce(
-                  (total, group) => total + group.items.filter((item) => !item.done).length,
+                const sessions = workspaceGroup.sessions
+                  .map((group) => ({
+                    group,
+                    items: visibleIds === null ? group.items : group.items.filter((item) => visibleIds.has(item.id)),
+                  }))
+                  .filter((entry) => entry.items.length > 0);
+                if (sessions.length === 0) return null;
+                const workspaceOpen = sessions.reduce(
+                  (total, entry) => total + entry.items.filter((item) => !item.done).length,
                   0,
                 );
                 return h(
@@ -1489,11 +1541,11 @@ window.__ModuleLoader__.load({
                   h(
                     'div',
                     { className: 'dsh-tq-sessions' },
-                    workspaceGroup.sessions.map((group) => {
+                    sessions.map(({ group, items }) => {
                       const summary = byId[group.sessionId];
                       const sessionTitle =
                         summary !== undefined && summary.displayTitle ? summary.displayTitle : group.sessionId;
-                      const groupOpen = group.items.filter((item) => !item.done).length;
+                      const groupOpen = items.filter((item) => !item.done).length;
                       return h(
                         'div',
                         { key: group.sessionId, className: 'dsh-tq-group' },
@@ -1506,7 +1558,7 @@ window.__ModuleLoader__.load({
                             ? h('span', { className: 'dsh-tq-busy' }, t('session.busy'))
                             : null,
                         ),
-                        group.items.map(renderRow),
+                        items.map(renderRow),
                         inlineFor === group.sessionId
                           ? h(
                               'div',
