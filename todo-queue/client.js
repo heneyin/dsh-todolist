@@ -52,6 +52,8 @@ window.__ModuleLoader__.load({
       'row.remove': '删除',
       'meta.created': '创建 {time}',
       'meta.done': '完成 {time}',
+      'time.today': '今天',
+      'time.yesterday': '昨天',
       'row.edit': '修改内容',
       'row.up': '上移',
       'row.down': '下移',
@@ -101,6 +103,8 @@ window.__ModuleLoader__.load({
       'row.remove': 'Delete',
       'meta.created': 'Created {time}',
       'meta.done': 'Done {time}',
+      'time.today': 'Today',
+      'time.yesterday': 'Yesterday',
       'row.edit': 'Edit task',
       'row.up': 'Move up',
       'row.down': 'Move down',
@@ -258,12 +262,23 @@ window.__ModuleLoader__.load({
       return 'request-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     }
 
-    /** Compact local timestamp for the row meta line. */
-    function formatShortTime(ms) {
+    /**
+     * Compact local timestamp for the row meta line: 今天/昨天 for the last two
+     * days, then month-day, then full date across years.
+     */
+    function formatShortTime(ms, labels) {
       if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return '—';
       const date = new Date(ms);
+      const now = new Date();
       const pad = (value) => String(value).padStart(2, '0');
-      return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      const today = labels !== undefined && typeof labels.today === 'string' ? labels.today : '';
+      const yesterday = labels !== undefined && typeof labels.yesterday === 'string' ? labels.yesterday : '';
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (ms >= startOfToday) return `${today} ${clock}`.trim();
+      if (ms >= startOfToday - 86400000) return `${yesterday} ${clock}`.trim();
+      if (date.getFullYear() === now.getFullYear()) return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`;
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`;
     }
 
     /** Full local timestamp for the tooltip. */
@@ -1117,6 +1132,7 @@ window.__ModuleLoader__.load({
         const error = errors[item.id];
         const isLong = item.text.length > 260 || item.text.split('\n').length > 4;
         const isExpanded = expanded[item.id] === true;
+        const timeLabels = { today: t('time.today'), yesterday: t('time.yesterday') };
         return h(
           'div',
           {
@@ -1248,10 +1264,18 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'dsh-tq-meta' },
-              h('span', { title: formatFullTime(item.createdAt) }, t('meta.created', { time: formatShortTime(item.createdAt) })),
+              h(
+                'span',
+                { title: formatFullTime(item.createdAt) },
+                t('meta.created', { time: formatShortTime(item.createdAt, timeLabels) }),
+              ),
               item.done && typeof item.doneAt === 'number' ? h('span', { className: 'dsh-tq-meta-sep' }, '·') : null,
               item.done && typeof item.doneAt === 'number'
-                ? h('span', { title: formatFullTime(item.doneAt) }, t('meta.done', { time: formatShortTime(item.doneAt) }))
+                ? h(
+                    'span',
+                    { title: formatFullTime(item.doneAt) },
+                    t('meta.done', { time: formatShortTime(item.doneAt, timeLabels) }),
+                  )
                 : null,
             ),
             isSending ? h('div', { className: 'dsh-tq-note' }, t('row.sending')) : null,
