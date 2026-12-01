@@ -677,7 +677,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function TodoPanel({ sessionId, useSessions, useWorkspaces, store, sendPrompt, clientTimeZone, t }) {
+    function TodoPanel({ sessionId, useSessions, useWorkspaces, store, sendPrompt, openSession, clientTimeZone, t }) {
       const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot);
       const byId = useSessions((snapshot) => snapshot.byId);
       const ids = useSessions((snapshot) => snapshot.ids);
@@ -1066,6 +1066,7 @@ window.__ModuleLoader__.load({
           });
           if (result !== undefined && result !== null && result.ok === true) {
             store.setDone(item.id, true);
+            openSession(item.sessionId);
           } else {
             const error = result === undefined || result === null ? undefined : result.error;
             const message =
@@ -1600,7 +1601,12 @@ window.__ModuleLoader__.load({
       const sendPrompt = (request) => ctx.remote.session.prompt(request);
       const openQueue = () => ctx.sidebarRight.openTab(KIND);
 
-      const TodoPanelBound = (props) => h(TodoPanel, { ...props, store, sendPrompt, clientTimeZone });
+      const openSession = (id) => {
+        const target = ctx.get('uiWorkspace');
+        if (target !== undefined && target !== null && typeof target.openSession === 'function') target.openSession(id);
+      };
+
+      const TodoPanelBound = (props) => h(TodoPanel, { ...props, store, sendPrompt, openSession, clientTimeZone });
       const TodoTriggerBound = (props) => h(TodoTrigger, { ...props, store, openQueue });
 
       ctx.effect(
