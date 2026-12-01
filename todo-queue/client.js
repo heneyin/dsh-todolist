@@ -218,7 +218,9 @@ window.__ModuleLoader__.load({
 .dsh-tq-icon { width:22px; height:22px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .dsh-tq-icon:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
 .dsh-tq-icon:disabled { opacity:.4; cursor:default; }
-.dsh-tq-send { color:var(--dsw-alias-brand-primary); }
+.dsh-tq-sendbtn { flex:none; width:22px; height:22px; margin-top:-2px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-brand-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.dsh-tq-sendbtn:hover { background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-sendbtn:disabled { color:var(--dsw-alias-label-secondary); opacity:.4; cursor:default; }
 .dsh-tq-empty { flex:1; min-height:0; display:flex; flex-direction:column; gap:4px; padding:16px 4px; }
 .dsh-tq-empty-title { font-size:12.5px; font-weight:600; }
 .dsh-tq-empty-body { font-size:11.5px; color:var(--dsw-alias-label-secondary); }
@@ -1146,6 +1148,20 @@ window.__ModuleLoader__.load({
             onClick: () => store.setDone(item.id, !item.done),
           }, item.done ? h(IconCheck) : null),
           h(
+            'button',
+            {
+              type: 'button',
+              className: 'dsh-tq-sendbtn',
+              title: t('row.send'),
+              'aria-label': t('row.send'),
+              disabled: item.done || isSending,
+              onClick: () => {
+                void send(item);
+              },
+            },
+            h(IconSend),
+          ),
+          h(
             'div',
             { className: 'dsh-tq-main' },
             h(
@@ -1234,16 +1250,6 @@ window.__ModuleLoader__.load({
                   'aria-label': t('row.edit'),
                   onClick: () => startEdit(item),
                 }, h(IconPencil)),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-tq-icon dsh-tq-send',
-                  title: t('row.send'),
-                  'aria-label': t('row.send'),
-                  disabled: item.done || isSending,
-                  onClick: () => {
-                    void send(item);
-                  },
-                }, h(IconSend)),
                 h('button', {
                   type: 'button',
                   className: 'dsh-tq-icon',
