@@ -612,8 +612,11 @@ window.__ModuleLoader__.load({
         moveWithinGroup(id, offset) {
           const index = indexOf(id);
           if (index < 0) return;
-          const group = items[index].sessionId;
-          const siblings = items.filter((item) => item.sessionId === group);
+          const target = items[index];
+          // 只在同一完成状态内换位：未完成区在上、已完成区在下。
+          const siblings = items.filter(
+            (item) => item.sessionId === target.sessionId && item.done === target.done,
+          );
           const position = siblings.findIndex((item) => item.id === id);
           const neighbour = siblings[position + offset];
           if (neighbour === undefined) return;
@@ -621,7 +624,7 @@ window.__ModuleLoader__.load({
           const from = indexOf(id);
           const to = indexOf(neighbour.id);
           next[from] = neighbour;
-          next[to] = items[from];
+          next[to] = target;
           publish(next, true);
         },
         moveBefore(sourceId, targetId) {
@@ -630,6 +633,7 @@ window.__ModuleLoader__.load({
           const to = indexOf(targetId);
           if (from < 0 || to < 0) return;
           if (items[from].sessionId !== items[to].sessionId) return;
+          if (items[from].done !== items[to].done) return;
           const next = items.slice();
           const [moved] = next.splice(from, 1);
           const anchor = next.findIndex((item) => item.id === targetId);
@@ -1560,6 +1564,9 @@ window.__ModuleLoader__.load({
                       const sessionTitle =
                         summary !== undefined && summary.displayTitle ? summary.displayTitle : group.sessionId;
                       const groupOpen = items.filter((item) => !item.done).length;
+                      const ordered = items
+                        .slice()
+                        .sort((left, right) => (left.done === right.done ? 0 : left.done ? 1 : -1));
                       return h(
                         'div',
                         { key: group.sessionId, className: 'dsh-tq-group' },
@@ -1572,7 +1579,7 @@ window.__ModuleLoader__.load({
                             ? h('span', { className: 'dsh-tq-busy' }, t('session.busy'))
                             : null,
                         ),
-                        items.map(renderRow),
+                        ordered.map(renderRow),
                         inlineFor === group.sessionId
                           ? h(
                               'div',
