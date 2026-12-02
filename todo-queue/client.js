@@ -30,7 +30,7 @@ window.__ModuleLoader__.load({
       'composer.placeholder': '写一条待办，例如：修复登录页白屏。Shift+Enter 换行，Enter 加入',
       'composer.add': '加入队列',
       'composer.target': '发送到',
-      'composer.hint': '点 ▶ 立即发送；该会话正在忙时会排在当前任务结束后执行。',
+      'composer.hint': '点 ▶ 立即发送；该会话正在处理任务时会拒绝发送',
       'composer.attach': '添加图片',
       'image.remove': '移除图片',
       'image.tooLarge': '图片压缩后仍超过大小限制',
@@ -73,6 +73,7 @@ window.__ModuleLoader__.load({
       'empty.title': '还没有待办',
       'empty.body': '把想到的修复点写在上面的输入框里，随时发送给会话执行。',
       'send.failed': '发送失败',
+      'send.busy': '该会话正在处理任务，稍后再发送',
       'trigger.empty': '待办队列为空',
     };
 
@@ -84,7 +85,7 @@ window.__ModuleLoader__.load({
       'composer.placeholder': 'Write a task prompt, e.g. fix the blank login page. Shift+Enter for a new line',
       'composer.add': 'Add',
       'composer.target': 'Send to',
-      'composer.hint': 'Press ▶ to send now; a busy session runs it after the current turn.',
+      'composer.hint': 'Press ▶ to send now; a busy session refuses new tasks until it is idle.',
       'composer.attach': 'Add image',
       'image.remove': 'Remove image',
       'image.tooLarge': 'Image is still too large after compression',
@@ -127,6 +128,7 @@ window.__ModuleLoader__.load({
       'empty.title': 'No tasks yet',
       'empty.body': 'Write the next fix in the box above and send it to the session whenever you are ready.',
       'send.failed': 'Sending failed',
+      'send.busy': 'This session is busy; send again when it is idle',
       'trigger.empty': 'Task queue is empty',
     };
 
@@ -1151,6 +1153,11 @@ window.__ModuleLoader__.load({
 
       async function send(item) {
         if (sending[item.id] === true) return;
+        const summary = byId[item.sessionId];
+        if (summary !== undefined && summary.running === true) {
+          setErrors((current) => ({ ...current, [item.id]: t('send.busy') }));
+          return;
+        }
         setSending((current) => ({ ...current, [item.id]: true }));
         setErrors((current) => {
           if (current[item.id] === undefined) return current;
@@ -1205,6 +1212,7 @@ window.__ModuleLoader__.load({
       function renderRow(item) {
         const isSending = sending[item.id] === true;
         const error = errors[item.id];
+        const sessionBusy = byId[item.sessionId] !== undefined && byId[item.sessionId].running === true;
         const isLong = item.text.length > 260 || item.text.split('\n').length > 4;
         const isExpanded = expanded[item.id] === true;
         const timeLabels = { today: t('time.today'), yesterday: t('time.yesterday') };
@@ -1267,8 +1275,8 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'dsh-tq-sendbtn',
-              title: t('row.send'),
-              'aria-label': t('row.send'),
+              title: sessionBusy ? t('send.busy') : t('row.send'),
+              'aria-label': sessionBusy ? t('send.busy') : t('row.send'),
               disabled: item.done || isSending,
               onClick: () => {
                 void send(item);
