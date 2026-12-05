@@ -63,7 +63,10 @@ window.__ModuleLoader__.load({
       'edit.hint': 'Enter 保存 · Esc 取消',
       'fold.show': '展开全部（{count}）',
       'fold.hide': '收起较早项',
+      'row.move': '移动到其他会话',
       'row.edit': '修改内容',
+      'move.placeholder': '搜索要移动到的会话',
+      'move.empty': '没有匹配的会话',
       'row.up': '上移',
       'row.down': '下移',
       'row.toggle': '标记完成或恢复',
@@ -123,6 +126,9 @@ window.__ModuleLoader__.load({
       'fold.show': 'Show all ({count})',
       'fold.hide': 'Collapse older items',
       'row.edit': 'Edit task',
+      'row.move': 'Move to another session',
+      'move.placeholder': 'Search for the target session',
+      'move.empty': 'No matching sessions',
       'row.up': 'Move up',
       'row.down': 'Move down',
       'row.toggle': 'Toggle done',
@@ -249,6 +255,15 @@ window.__ModuleLoader__.load({
 .dsh-tq-pri-opt[data-active="true"] { background:var(--dsw-alias-bg-layer-2); }
 .dsh-tq-pri-opt[data-active="true"][data-priority="normal"] { color:var(--dsw-alias-label-primary); }
 .dsh-tq-edit-hint { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-move { display:flex; flex-direction:column; gap:4px; margin-top:4px; padding:4px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-overlay); }
+.dsh-tq-move-search { display:flex; align-items:center; gap:6px; padding:4px 6px; border-bottom:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); }
+.dsh-tq-move-list { max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
+.dsh-tq-move-row { display:flex; align-items:center; gap:6px; width:100%; padding:4px 6px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.dsh-tq-move-row:hover, .dsh-tq-move-row[data-active="true"] { background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-move-row:disabled { opacity:.45; cursor:default; }
+.dsh-tq-group[data-drop="true"] { outline:1px dashed var(--dsw-alias-brand-primary); outline-offset:2px; border-radius:8px; }
+.dsh-tq-row[data-moved="true"] { animation:dsh-tq-moved 1.2s ease-out; }
+@keyframes dsh-tq-moved { from { background:var(--dsw-alias-bg-layer-2); } to { background:transparent; } }
 .dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; }
 .dsh-tq-note { font-size:11px; color:var(--dsw-alias-label-secondary); }
@@ -694,6 +709,39 @@ window.__ModuleLoader__.load({
           next.splice(anchor < 0 ? next.length : anchor, 0, moved);
           publish(next, true);
         },
+        /**
+         * Move one todo into another session. `beforeId` inserts before that item
+         * when it belongs to the target session; otherwise the todo is appended at
+         * the end of the target session's slice.
+         */
+        moveToSession(id, sessionId, beforeId) {
+          if (typeof sessionId !== 'string' || sessionId === '') return false;
+          const index = indexOf(id);
+          if (index < 0) return false;
+          const current = items[index];
+          if (current.sessionId === sessionId && beforeId === undefined) return false;
+          const next = items.slice();
+          const [moved] = next.splice(index, 1);
+          const updated = { ...moved, sessionId };
+          if (typeof beforeId === 'string' && beforeId !== id) {
+            const anchor = next.findIndex((item) => item.id === beforeId && item.sessionId === sessionId);
+            if (anchor >= 0) {
+              next.splice(anchor, 0, updated);
+              publish(next, true);
+              return true;
+            }
+          }
+          let insertAt = next.length;
+          for (let cursor = next.length - 1; cursor >= 0; cursor -= 1) {
+            if (next[cursor].sessionId === sessionId) {
+              insertAt = cursor + 1;
+              break;
+            }
+          }
+          next.splice(insertAt, 0, updated);
+          publish(next, true);
+          return true;
+        },
         clearDone() {
           if (!items.some((item) => item.done)) return;
           publish(items.filter((item) => !item.done), true);
@@ -736,6 +784,7 @@ window.__ModuleLoader__.load({
         size: 13,
       });
     const IconFlag = () => h(Glyph, { paths: ['M6 21V3.5', 'M6 4h11l-2 3.5 2 3.5H6z'], size: 12 });
+    const IconMove = () => h(Glyph, { paths: ['M4 12h11', 'M11.5 8.5L15 12l-3.5 3.5', 'M19.5 5v14'], size: 12 });
     const IconEyeOff = () =>
       h(Glyph, {
         paths: [
@@ -841,6 +890,11 @@ window.__ModuleLoader__.load({
       const [editingId, setEditingId] = React.useState(undefined);
       const [editDraft, setEditDraft] = React.useState('');
       const [expandedWorkspaces, setExpandedWorkspaces] = React.useState({});
+      const [moveFor, setMoveFor] = React.useState(undefined);
+      const [moveQuery, setMoveQuery] = React.useState('');
+      const [moveIndex, setMoveIndex] = React.useState(0);
+      const [justMoved, setJustMoved] = React.useState(undefined);
+      const [dropTarget, setDropTarget] = React.useState(undefined);
       const [draftImages, setDraftImages] = React.useState([]);
       const [inlineImages, setInlineImages] = React.useState([]);
       const [imageError, setImageError] = React.useState(undefined);
@@ -853,6 +907,8 @@ window.__ModuleLoader__.load({
       const composerRef = React.useRef(null);
       const inlineRef = React.useRef(null);
       const editRef = React.useRef(null);
+      const moveRef = React.useRef(null);
+      const flashTimer = React.useRef(null);
       const fileRef = React.useRef(null);
       const dragId = React.useRef(undefined);
       const previousSession = React.useRef(sessionId);
@@ -869,6 +925,17 @@ window.__ModuleLoader__.load({
         const node = inlineRef.current;
         if (node !== null) node.focus();
       }, [inlineFor]);
+
+      React.useEffect(() => {
+        if (moveFor === undefined) return;
+        setMoveIndex(0);
+        const node = moveRef.current;
+        if (node !== null) node.focus();
+      }, [moveFor, moveQuery]);
+
+      React.useEffect(() => () => {
+        if (flashTimer.current !== null) clearTimeout(flashTimer.current);
+      }, []);
 
       React.useEffect(() => {
         if (editingId === undefined) return;
@@ -1009,10 +1076,10 @@ window.__ModuleLoader__.load({
       const archivedSessions = new Set();
       for (const id of archivedSessionIds) archivedSessions.add(String(id));
 
-      const needle = query.trim().toLowerCase();
-      const pickerGroups = [];
-      const pickerFlat = [];
-      {
+      /** Grouped + searchable session list, shared by the composer picker and the row move picker. */
+      function buildPicker(needleRaw) {
+        const needle = String(needleRaw ?? '').trim().toLowerCase();
+        const groups = [];
         const buckets = new Map();
         for (const id of universe) {
           const summary = byId[id];
@@ -1034,7 +1101,7 @@ window.__ModuleLoader__.load({
           if (bucket === undefined) {
             bucket = { key, title: workspaceTitle, items: [] };
             buckets.set(key, bucket);
-            pickerGroups.push(bucket);
+            groups.push(bucket);
           }
           bucket.items.push({
             id,
@@ -1043,22 +1110,28 @@ window.__ModuleLoader__.load({
             isCurrent,
           });
         }
-        pickerGroups.sort((left, right) => {
+        groups.sort((left, right) => {
           const leftOrder = workspaceOrder.has(left.key) ? workspaceOrder.get(left.key) : workspaces.length;
           const rightOrder = workspaceOrder.has(right.key) ? workspaceOrder.get(right.key) : workspaces.length;
           if (leftOrder !== rightOrder) return leftOrder - rightOrder;
           return left.title.localeCompare(right.title);
         });
-        for (const bucket of pickerGroups) {
+        const flat = [];
+        for (const bucket of groups) {
           bucket.items.sort((left, right) => {
             if (left.isCurrent !== right.isCurrent) return left.isCurrent ? -1 : 1;
             const leftOrder = activityIndex.has(left.id) ? activityIndex.get(left.id) : Number.MAX_SAFE_INTEGER;
             const rightOrder = activityIndex.has(right.id) ? activityIndex.get(right.id) : Number.MAX_SAFE_INTEGER;
             return leftOrder - rightOrder;
           });
-          for (const item of bucket.items) pickerFlat.push(item);
+          for (const item of bucket.items) flat.push(item);
         }
+        return { groups, flat };
       }
+
+      const composerPicker = buildPicker(query);
+      const pickerGroups = composerPicker.groups;
+      const pickerFlat = composerPicker.flat;
 
       const selected =
         target !== undefined && !archivedSessions.has(target) && (byId[target] !== undefined || target === sessionId)
@@ -1068,6 +1141,10 @@ window.__ModuleLoader__.load({
       const selectedTitle = selectedSummary !== undefined && selectedSummary.displayTitle ? selectedSummary.displayTitle : selected;
       const selectedWorkspace = workspaceBySession.get(selected);
       const activeId = pickerFlat.length === 0 ? undefined : pickerFlat[Math.min(activeIndex, pickerFlat.length - 1)].id;
+      const moveItem = moveFor === undefined ? undefined : state.items.find((entry) => entry.id === moveFor);
+      const movePicker = buildPicker(moveQuery);
+      const moveActiveId =
+        movePicker.flat.length === 0 ? undefined : movePicker.flat[Math.min(moveIndex, movePicker.flat.length - 1)].id;
 
       function choose(id) {
         setTarget(id);
@@ -1101,6 +1178,53 @@ window.__ModuleLoader__.load({
           event.preventDefault();
           const item = pickerFlat.length === 0 ? undefined : pickerFlat[Math.min(activeIndex, pickerFlat.length - 1)];
           if (item !== undefined) choose(item.id);
+        }
+      }
+
+      function flashMoved(id) {
+        setJustMoved(id);
+        if (flashTimer.current !== null) clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => {
+          setJustMoved(undefined);
+          flashTimer.current = null;
+        }, 1400);
+      }
+
+      function openMove(item) {
+        setMoveQuery('');
+        setMoveIndex(0);
+        setMoveFor((current) => (current === item.id ? undefined : item.id));
+      }
+
+      function chooseMove(sessionId) {
+        if (moveFor === undefined || moveItem === undefined) return;
+        if (moveItem.sessionId === sessionId) return;
+        if (store.moveToSession(moveFor, sessionId)) flashMoved(moveFor);
+        setMoveFor(undefined);
+        setMoveQuery('');
+      }
+
+      function onMoveKeyDown(event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          setMoveFor(undefined);
+          setMoveQuery('');
+          return;
+        }
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          setMoveIndex((index) => Math.min(index + 1, Math.max(0, movePicker.flat.length - 1)));
+          return;
+        }
+        if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          setMoveIndex((index) => Math.max(index - 1, 0));
+          return;
+        }
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          const entry = movePicker.flat[Math.min(moveIndex, Math.max(0, movePicker.flat.length - 1))];
+          if (entry !== undefined) chooseMove(entry.id);
         }
       }
 
@@ -1305,11 +1429,17 @@ window.__ModuleLoader__.load({
             className: 'dsh-tq-row',
             'data-done': item.done ? 'true' : 'false',
             'data-dragging': dragging === item.id ? 'true' : 'false',
+            'data-moved': justMoved === item.id ? 'true' : 'false',
             onDragOver: (event) => {
               if (dragId.current === undefined || dragId.current === item.id) return;
               event.preventDefault();
               event.stopPropagation();
               event.dataTransfer.dropEffect = 'move';
+              const source = state.items.find((entry) => entry.id === dragId.current);
+              if (source !== undefined && source.sessionId !== item.sessionId) setDropTarget(item.sessionId);
+            },
+            onDragLeave: () => {
+              setDropTarget((current) => (current === item.sessionId ? undefined : current));
             },
             onDrop: (event) => {
               event.preventDefault();
@@ -1317,7 +1447,15 @@ window.__ModuleLoader__.load({
               const source = dragId.current;
               dragId.current = undefined;
               setDragging(undefined);
-              if (source !== undefined && source !== item.id) store.moveBefore(source, item.id);
+              setDropTarget(undefined);
+              if (source === undefined || source === item.id) return;
+              const moved = state.items.find((entry) => entry.id === source);
+              if (moved === undefined) return;
+              if (moved.sessionId === item.sessionId) {
+                store.moveBefore(source, item.id);
+                return;
+              }
+              if (store.moveToSession(source, item.sessionId, item.id)) flashMoved(source);
             },
           },
           h(
@@ -1339,6 +1477,7 @@ window.__ModuleLoader__.load({
               onDragEnd: () => {
                 dragId.current = undefined;
                 setDragging(undefined);
+                setDropTarget(undefined);
               },
             },
             h(IconGrip),
@@ -1420,6 +1559,56 @@ window.__ModuleLoader__.load({
                     item.text,
                   ),
             ),
+            moveFor === item.id && editingId !== item.id
+              ? h(
+                  'div',
+                  { className: 'dsh-tq-move' },
+                  h(
+                    'div',
+                    { className: 'dsh-tq-move-search' },
+                    h(IconSearch),
+                    h('input', {
+                      ref: moveRef,
+                      className: 'dsh-tq-search',
+                      value: moveQuery,
+                      placeholder: t('move.placeholder'),
+                      'aria-label': t('move.placeholder'),
+                      onChange: (event) => setMoveQuery(event.target.value),
+                      onKeyDown: onMoveKeyDown,
+                    }),
+                  ),
+                  movePicker.flat.length === 0
+                    ? h('div', { className: 'dsh-tq-picker-empty' }, t('move.empty'))
+                    : h(
+                        'div',
+                        { className: 'dsh-tq-move-list' },
+                        movePicker.groups.map((group) =>
+                          h(
+                            'div',
+                            { key: group.key === '' ? 'other' : group.key, className: 'dsh-tq-picker-group' },
+                            h('div', { className: 'dsh-tq-picker-group-title' }, group.title),
+                            group.items.map((entry) =>
+                              h(
+                                'button',
+                                {
+                                  key: entry.id,
+                                  type: 'button',
+                                  className: 'dsh-tq-move-row',
+                                  'data-current': entry.id === item.sessionId ? 'true' : 'false',
+                                  'data-active': entry.id === moveActiveId ? 'true' : 'false',
+                                  disabled: entry.id === item.sessionId,
+                                  title: entry.title,
+                                  onClick: () => chooseMove(entry.id),
+                                },
+                                h('span', { className: 'dsh-tq-picker-row-title' }, entry.title),
+                                entry.running ? h('span', { className: 'dsh-tq-dot' }) : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                )
+              : null,
             editingId === item.id
               ? h(
                   'div',
@@ -1506,6 +1695,13 @@ window.__ModuleLoader__.load({
                   'aria-label': t('row.down'),
                   onClick: () => store.moveWithinGroup(item.id, 1),
                 }, h(IconDown)),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-tq-icon',
+                  title: t('row.move'),
+                  'aria-label': t('row.move'),
+                  onClick: () => openMove(item),
+                }, h(IconMove)),
                 h('button', {
                   type: 'button',
                   className: 'dsh-tq-icon',
@@ -1648,10 +1844,35 @@ window.__ModuleLoader__.load({
                         .sort((left, right) => (left.done === right.done ? 0 : left.done ? 1 : -1));
                       return h(
                         'div',
-                        { key: group.sessionId, className: 'dsh-tq-group' },
+                        { key: group.sessionId, className: 'dsh-tq-group', 'data-drop': dropTarget === group.sessionId ? 'true' : 'false' },
                         h(
                           'div',
-                          { className: 'dsh-tq-group-head' },
+                          {
+                            className: 'dsh-tq-group-head',
+                            onDragOver: (event) => {
+                              if (dragId.current === undefined) return;
+                              const source = state.items.find((entry) => entry.id === dragId.current);
+                              if (source === undefined || source.sessionId === group.sessionId) return;
+                              event.preventDefault();
+                              event.stopPropagation();
+                              event.dataTransfer.dropEffect = 'move';
+                              setDropTarget(group.sessionId);
+                            },
+                            onDragLeave: () =>
+                              setDropTarget((current) => (current === group.sessionId ? undefined : current)),
+                            onDrop: (event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              const source = dragId.current;
+                              dragId.current = undefined;
+                              setDragging(undefined);
+                              setDropTarget(undefined);
+                              if (source === undefined) return;
+                              const moved = state.items.find((entry) => entry.id === source);
+                              if (moved === undefined || moved.sessionId === group.sessionId) return;
+                              if (store.moveToSession(source, group.sessionId)) flashMoved(source);
+                            },
+                          },
                           h('span', { className: 'dsh-tq-group-title', title: sessionTitle }, sessionTitle),
                           h('span', { className: 'dsh-tq-group-count' }, String(groupOpen)),
                           summary !== undefined && summary.running
