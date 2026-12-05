@@ -21,6 +21,8 @@ window.__ModuleLoader__.load({
     const TAB_ID = '@local/todo-queue';
     /** Browser-local queue document. */
     const STORAGE_KEY = 'dsh.todo-queue.v1';
+    /** Manually hidden session groups. */
+    const HIDDEN_KEY = 'dsh.todo-queue.hidden.v1';
 
     const zh = {
       title: '待办队列',
@@ -47,6 +49,10 @@ window.__ModuleLoader__.load({
       'workspace.other': '未归入工作区',
       'session.current': '当前',
       'session.busy': '运行中',
+      'session.hide': '隐藏会话',
+      'fold.session': '已折叠 {count} 条已完成',
+      'hidden.summary': '已隐藏 {count} 个会话：',
+      'hidden.showAll': '全部显示',
       'row.send': '发送并执行',
       'row.sending': '发送中…',
       'row.remove': '删除',
@@ -102,6 +108,10 @@ window.__ModuleLoader__.load({
       'workspace.other': 'Other sessions',
       'session.current': 'Current',
       'session.busy': 'Running',
+      'session.hide': 'Hide session',
+      'fold.session': 'Collapsed {count} completed',
+      'hidden.summary': 'Hidden sessions ({count}):',
+      'hidden.showAll': 'Show all',
       'row.send': 'Send and run',
       'row.sending': 'Sending…',
       'row.remove': 'Delete',
@@ -204,6 +214,11 @@ window.__ModuleLoader__.load({
 .dsh-tq-thumb:hover .dsh-tq-thumb-remove { opacity:1; }
 .dsh-tq-warn { font-size:10.5px; color:var(--dsw-alias-state-error-primary); }
 .dsh-tq-busy { flex:none; font-size:10.5px; color:var(--dsw-alias-state-success-primary); }
+.dsh-tq-hide { flex:none; width:18px; height:18px; padding:0; border:0; border-radius:4px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:opacity .12s; }
+.dsh-tq-group:hover .dsh-tq-hide, .dsh-tq-group:focus-within .dsh-tq-hide { opacity:1; }
+.dsh-tq-hide:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-folded-note { font-size:10.5px; color:var(--dsw-alias-label-secondary); padding:0 2px 2px; }
+.dsh-tq-hidden { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:6px; padding:8px 2px 2px; border-top:1px solid var(--dsw-alias-border-l1); font-size:10.5px; color:var(--dsw-alias-label-secondary); }
 .dsh-tq-row { display:flex; align-items:flex-start; gap:4px; padding:5px 4px; border-radius:8px; }
 .dsh-tq-row:hover { background:var(--dsw-alias-bg-layer-1); }
 .dsh-tq-row[data-dragging="true"] { opacity:.5; }
@@ -484,8 +499,28 @@ window.__ModuleLoader__.load({
     function createStore() {
       let items = readStored();
       let writeError = false;
-      let snapshot = Object.freeze({ items, writeError });
+      let hidden = readHidden();
+      let snapshot = Object.freeze({ items, writeError, hidden: [...hidden] });
       const listeners = new Set();
+
+      function readHidden() {
+        try {
+          const raw = window.localStorage.getItem(HIDDEN_KEY);
+          if (raw === null) return new Set();
+          const parsed = JSON.parse(raw);
+          return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : []);
+        } catch {
+          return new Set();
+        }
+      }
+
+      function persistHidden() {
+        try {
+          window.localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden]));
+        } catch {
+          /* Hiding is cosmetic; a full quota must not break the panel. */
+        }
+      }
 
       function publish(next, persist) {
         items = next;
@@ -499,7 +534,7 @@ window.__ModuleLoader__.load({
           }
         }
         writeError = failed;
-        snapshot = Object.freeze({ items: items.slice(), writeError });
+        snapshot = Object.freeze({ items: items.slice(), writeError, hidden: [...hidden] });
         for (const listener of Array.from(listeners)) {
           try {
             listener();
@@ -524,7 +559,26 @@ window.__ModuleLoader__.load({
           return snapshot;
         },
         adopt() {
+          hidden = readHidden();
           publish(readStored(), false);
+        },
+        hideSession(sessionId) {
+          if (typeof sessionId !== 'string' || sessionId === '' || hidden.has(sessionId)) return;
+          hidden.add(sessionId);
+          persistHidden();
+          publish(items.slice(), false);
+        },
+        showSession(sessionId) {
+          if (!hidden.has(sessionId)) return;
+          hidden.delete(sessionId);
+          persistHidden();
+          publish(items.slice(), false);
+        },
+        showAllHidden() {
+          if (hidden.size === 0) return;
+          hidden.clear();
+          persistHidden();
+          publish(items.slice(), false);
         },
         add(sessionId, text, images, priority) {
           const value = text.trim();
@@ -682,6 +736,15 @@ window.__ModuleLoader__.load({
         size: 13,
       });
     const IconFlag = () => h(Glyph, { paths: ['M6 21V3.5', 'M6 4h11l-2 3.5 2 3.5H6z'], size: 12 });
+    const IconEyeOff = () =>
+      h(Glyph, {
+        paths: [
+          'M2.8 12S6.3 5.5 12 5.5 21.2 12 21.2 12 17.7 18.5 12 18.5 2.8 12 2.8 12z',
+          'M9.9 9.9a3 3 0 004.2 4.2',
+          'M4 4l16 16',
+        ],
+        size: 12,
+      });
 
     /** Thumbnail strip shared by the row view, the bottom composer, and the inline editor. */
     function ImageStrip({ images, onRemove, t }) {
@@ -861,6 +924,21 @@ window.__ModuleLoader__.load({
 
       const openCount = state.items.filter((item) => !item.done).length;
       const doneCount = state.items.length - openCount;
+
+      const hiddenSet = new Set(state.hidden);
+      const hiddenSessionEntries = [];
+      {
+        const seen = new Set();
+        for (const group of groups) {
+          if (!hiddenSet.has(group.sessionId) || seen.has(group.sessionId)) continue;
+          seen.add(group.sessionId);
+          const summary = byId[group.sessionId];
+          hiddenSessionEntries.push({
+            sessionId: group.sessionId,
+            title: summary !== undefined && summary.displayTitle ? summary.displayTitle : group.sessionId,
+          });
+        }
+      }
 
       /** Session id -> owning workspace, for the picker groups. */
       const workspaceBySession = new Map();
@@ -1497,7 +1575,7 @@ window.__ModuleLoader__.load({
                     group,
                     items: visibleIds === null ? group.items : group.items.filter((item) => visibleIds.has(item.id)),
                   }))
-                  .filter((entry) => entry.items.length > 0);
+                  .filter((entry) => !hiddenSet.has(entry.group.sessionId));
                 if (sessions.length === 0) return null;
                 const workspaceOpen = sessions.reduce(
                   (total, entry) => total + entry.items.filter((item) => !item.done).length,
@@ -1564,6 +1642,7 @@ window.__ModuleLoader__.load({
                       const sessionTitle =
                         summary !== undefined && summary.displayTitle ? summary.displayTitle : group.sessionId;
                       const groupOpen = items.filter((item) => !item.done).length;
+                      const foldedItems = group.items.length - items.length;
                       const ordered = items
                         .slice()
                         .sort((left, right) => (left.done === right.done ? 0 : left.done ? 1 : -1));
@@ -1578,7 +1657,21 @@ window.__ModuleLoader__.load({
                           summary !== undefined && summary.running
                             ? h('span', { className: 'dsh-tq-busy' }, t('session.busy'))
                             : null,
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'dsh-tq-hide',
+                              title: t('session.hide'),
+                              'aria-label': t('session.hide'),
+                              onClick: () => store.hideSession(group.sessionId),
+                            },
+                            h(IconEyeOff),
+                          ),
                         ),
+                        foldedItems > 0
+                          ? h('div', { className: 'dsh-tq-folded-note' }, t('fold.session', { count: foldedItems }))
+                          : null,
                         ordered.map(renderRow),
                         inlineFor === group.sessionId
                           ? h(
@@ -1680,6 +1773,31 @@ window.__ModuleLoader__.load({
                   ),
                 );
               }),
+              hiddenSessionEntries.length > 0
+                ? h(
+                    'div',
+                    { className: 'dsh-tq-hidden' },
+                    h('span', null, t('hidden.summary', { count: hiddenSessionEntries.length })),
+                    hiddenSessionEntries.map((entry) =>
+                      h(
+                        'button',
+                        {
+                          key: entry.sessionId,
+                          type: 'button',
+                          className: 'dsh-tq-link',
+                          title: entry.sessionId,
+                          onClick: () => store.showSession(entry.sessionId),
+                        },
+                        entry.title,
+                      ),
+                    ),
+                    h(
+                      'button',
+                      { type: 'button', className: 'dsh-tq-link', onClick: () => store.showAllHidden() },
+                      t('hidden.showAll'),
+                    ),
+                  )
+                : null,
             ),
         h(
           'div',
@@ -1883,7 +2001,7 @@ window.__ModuleLoader__.load({
 
       ctx.effect(() => {
         const onStorage = (event) => {
-          if (event.key === STORAGE_KEY || event.key === null) store.adopt();
+          if (event.key === STORAGE_KEY || event.key === HIDDEN_KEY || event.key === null) store.adopt();
         };
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
