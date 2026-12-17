@@ -144,10 +144,18 @@ assert.ok(styles[0].includes(':focus-visible'), 'interactive controls expose key
 assert.ok(styles[0].includes('prefers-reduced-motion'), 'motion respects the reduced-motion preference');
 assert.ok(styles[0].includes('@container'), 'narrow sidebars receive a compact layout');
 assert.ok(styles[0].includes('.dsh-tq-actions'), 'secondary row actions are styled as an expandable tray');
-assert.equal(
-  /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(styles[0]),
-  false,
-  'panel styles use only host theme tokens, never literal colors',
+const literalColors = Array.from(
+  new Set((styles[0].match(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/gi) ?? []).map((color) => color.toLowerCase())),
+).sort();
+assert.deepEqual(
+  literalColors,
+  ['#2563eb', '#3b82f6', '#ffffff'],
+  'only the explicit current-session blue palette uses literal colors',
+);
+assert.ok(
+  styles[0].includes('--tq-blue: #2563eb;') &&
+    styles[0].includes('background:var(--tq-blue); color:#ffffff;'),
+  'current-session badge uses a fixed blue background with white text',
 );
 
 assert.equal(tabDefinitions.length, 1, 'one sidebar tab type registered');

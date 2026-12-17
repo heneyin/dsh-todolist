@@ -54,6 +54,7 @@ window.__ModuleLoader__.load({
       'picker.other': '未归入工作区',
       'workspace.other': '未归入工作区',
       'session.current': '当前',
+      'session.currentBadge': '当前会话',
       'session.busy': '运行中',
       'session.hide': '隐藏会话',
       'fold.session': '已折叠 {count} 条已完成',
@@ -132,6 +133,7 @@ window.__ModuleLoader__.load({
       'picker.other': 'Other sessions',
       'workspace.other': 'Other sessions',
       'session.current': 'Current',
+      'session.currentBadge': 'Current session',
       'session.busy': 'Running',
       'session.hide': 'Hide session',
       'fold.session': 'Collapsed {count} completed',
@@ -184,6 +186,9 @@ window.__ModuleLoader__.load({
 .dsh-tq {
   --tq-tint: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
   --tq-tint-strong: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+  --tq-blue: #2563eb;
+  --tq-blue-bright: #3b82f6;
+  --tq-blue-text: color-mix(in srgb, var(--tq-blue) 62%, var(--dsw-alias-label-primary));
   display:flex; flex-direction:column; height:100%; min-height:0; box-sizing:border-box;
   padding:14px 12px 10px; gap:10px; color:var(--dsw-alias-label-primary);
   font-size:13px; line-height:1.5; container-type:inline-size;
@@ -230,7 +235,7 @@ window.__ModuleLoader__.load({
 .dsh-tq-picker-row:hover, .dsh-tq-picker-row[data-highlight="true"] { background:var(--dsw-alias-bg-layer-2); }
 .dsh-tq-picker-row[data-selected="true"] { color:var(--dsw-alias-brand-primary); font-weight:600; }
 .dsh-tq-picker-row-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-current-tag { flex:none; display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:999px; background:var(--tq-tint); color:var(--dsw-alias-brand-primary); font-size:10px; line-height:1; font-weight:600; }
+.dsh-tq-current-tag { flex:none; display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:999px; background:var(--tq-blue); color:#ffffff; font-size:10px; line-height:1; font-weight:650; letter-spacing:.01em; white-space:nowrap; }
 .dsh-tq-dot { flex:none; width:6px; height:6px; border-radius:999px; background:var(--dsw-alias-brand-primary); }
 .dsh-tq-picker-empty { padding:16px 10px; font-size:11.5px; line-height:1.5; color:var(--dsw-alias-label-secondary); text-align:center; }
 .dsh-tq-picker-hint { padding:5px 9px; border-top:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); font-size:10px; line-height:1.45; }
@@ -253,6 +258,9 @@ window.__ModuleLoader__.load({
 .dsh-tq-workspace-count { flex:none; min-width:22px; height:20px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10.5px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; }
 .dsh-tq-sessions { display:flex; flex-direction:column; gap:9px; padding-left:10px; margin-left:4px; border-left:1px solid var(--dsw-alias-border-l1); }
 .dsh-tq-group { display:flex; flex-direction:column; gap:2px; padding:8px 6px 6px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); transition:border-color .16s, background-color .16s, box-shadow .16s; }
+.dsh-tq-group[data-current-session="true"] { border-color:color-mix(in srgb, var(--tq-blue-bright) 62%, var(--dsw-alias-border-l1)); background:color-mix(in srgb, var(--tq-blue) 8%, var(--dsw-alias-bg-layer-1)); box-shadow:inset 3px 0 0 var(--tq-blue-bright); }
+.dsh-tq-group[data-current-session="true"] .dsh-tq-group-title { color:var(--tq-blue-text); font-weight:650; }
+.dsh-tq-group[data-current-session="true"] .dsh-tq-group-count { background:color-mix(in srgb, var(--tq-blue) 15%, transparent); color:var(--tq-blue-text); }
 .dsh-tq-group-head { display:flex; align-items:center; gap:5px; min-width:0; padding:0 2px 4px; }
 .dsh-tq-group-title { flex:1 1 auto; min-width:0; font-size:12px; line-height:1.45; font-weight:600; color:var(--dsw-alias-label-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dsh-tq-group-count { flex:none; min-width:20px; height:18px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -2359,7 +2367,12 @@ window.__ModuleLoader__.load({
                         .sort((left, right) => (left.done === right.done ? 0 : left.done ? 1 : -1));
                       return h(
                         'div',
-                        { key: group.sessionId, className: 'dsh-tq-group', 'data-drop': dropTarget === group.sessionId ? 'true' : 'false' },
+                        {
+                          key: group.sessionId,
+                          className: 'dsh-tq-group',
+                          'data-current-session': group.sessionId === sessionId ? 'true' : 'false',
+                          'data-drop': dropTarget === group.sessionId ? 'true' : 'false',
+                        },
                         h(
                           'div',
                           {
@@ -2389,6 +2402,9 @@ window.__ModuleLoader__.load({
                             },
                           },
                           h('span', { className: 'dsh-tq-group-title', title: sessionTitle }, sessionTitle),
+                          group.sessionId === sessionId
+                            ? h('span', { className: 'dsh-tq-current-tag' }, t('session.currentBadge'))
+                            : null,
                           h('span', { className: 'dsh-tq-group-count' }, String(groupOpen)),
                           summary !== undefined && summary.running
                             ? h(

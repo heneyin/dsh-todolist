@@ -77,7 +77,7 @@ function createReact() {
   };
 }
 
-function loadHarness({ items = [], hidden = [], locale = 'zh', promptImpl } = {}) {
+function loadHarness({ items = [], hidden = [], locale = 'zh', promptImpl, currentSession = 's1' } = {}) {
   const storage = new Map();
   if (items.length > 0) storage.set('dsh.todo-queue.v1', JSON.stringify({ version: 1, items }));
   if (hidden.length > 0) storage.set('dsh.todo-queue.hidden.v1', JSON.stringify(hidden));
@@ -205,7 +205,7 @@ function loadHarness({ items = [], hidden = [], locale = 'zh', promptImpl } = {}
     archivedSessionIds: ['s3'],
   };
   const props = {
-    sessionId: 's1',
+    sessionId: currentSession,
     t: ctx.locale.bind('todoQueue'),
     useSessions: (selector) => selector(sessions),
     useWorkspaces: (selector) => selector(workspaces),
@@ -379,6 +379,29 @@ const items = [
   { id: 'c', sessionId: 's2', text: 'Busy task', done: false, createdAt: now - 3000, priority: 'low' },
   { id: 'd', sessionId: 's4', text: 'Loose task', done: false, createdAt: now - 4000, priority: 'normal', images: [{ id: 'im1', mediaType: 'image/png', data: 'AAAA' }] },
 ];
+
+// The current-session marker follows the session passed by the host.
+{
+  const beta = loadHarness({ items, currentSession: 's4' });
+  const currentGroups = beta.byClass('dsh-tq-group').filter((group) => group.props['data-current-session'] === 'true');
+  assert.equal(currentGroups.length, 1);
+  assert.equal(beta.textOf(beta.byClassWithin(currentGroups[0], 'dsh-tq-group-title')[0]), 'Loose session');
+  assert.equal(beta.textOf(beta.byClassWithin(currentGroups[0], 'dsh-tq-current-tag')[0]), '当前会话');
+  assert.equal(beta.byClass('dsh-tq-workspace-current').length, 0, 'workspace headers are not marked as current');
+  beta.dispose();
+}
+{
+  const unassigned = loadHarness({
+    items: [{ id: 'u', sessionId: 's9', text: 'No workspace task', done: false, createdAt: now - 5000, priority: 'normal' }],
+    currentSession: 's9',
+  });
+  assert.equal(unassigned.byClass('dsh-tq-workspace').length, 1);
+  assert.equal(unassigned.byClass('dsh-tq-group')[0].props['data-current-session'], 'true');
+  assert.equal(unassigned.textOf(unassigned.byClass('dsh-tq-current-tag')[0]), '当前会话');
+  assert.equal(unassigned.byClass('dsh-tq-workspace-current').length, 0);
+  unassigned.dispose();
+}
+
 const ui = loadHarness({ items });
 
 // 2. Grouped queue, header summary, priority and attachments.
@@ -388,6 +411,15 @@ assert.equal(ui.byClass('dsh-tq-row').length, 4, 'all rows render');
 assert.equal(ui.textOf(ui.byClass('dsh-tq-count')[0]), '3 条未完成 · 已完成 1');
 assert.ok(ui.byClass('dsh-tq-workspace-title').some((node) => ui.textOf(node) === 'Alpha workspace'));
 assert.ok(ui.byClass('dsh-tq-workspace-path').some((node) => ui.textOf(node) === 'D:\\projects\\alpha'));
+{
+  const groups = ui.byClass('dsh-tq-group');
+  const currentGroups = groups.filter((group) => group.props['data-current-session'] === 'true');
+  assert.equal(currentGroups.length, 1, 'exactly one session is marked current');
+  assert.equal(ui.textOf(ui.byClassWithin(currentGroups[0], 'dsh-tq-group-title')[0]), 'Current session');
+  assert.equal(ui.textOf(ui.byClassWithin(currentGroups[0], 'dsh-tq-current-tag')[0]), '当前会话');
+  assert.equal(groups.filter((group) => group.props['data-current-session'] === 'false').length, 2);
+  assert.equal(ui.byClass('dsh-tq-workspace-current').length, 0);
+}
 assert.equal(ui.byClass('dsh-tq-running').length, 1, 'busy session has a running badge');
 assert.ok(ui.byClass('dsh-tq-pri').some((node) => node.props['data-priority'] === 'high' && ui.textOf(node).includes('高')));
 assert.equal(ui.byClass('dsh-tq-row')[1].props['data-done'], 'true', 'completed row is marked');
