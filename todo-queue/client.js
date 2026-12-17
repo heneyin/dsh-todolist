@@ -29,11 +29,14 @@ window.__ModuleLoader__.load({
       open: '打开待办队列',
       count: '{count} 条未完成',
       empty: '暂无待办',
-      'composer.placeholder': '写一条待办，例如：修复登录页白屏。Shift+Enter 换行，Enter 加入',
+      'composer.placeholder': '写一条待办，例如：修复登录页白屏…',
       'composer.add': '加入队列',
       'composer.target': '发送到',
-      'composer.hint': '点 ▶ 立即发送；该会话正在处理任务时会拒绝发送',
+      'composer.hint': 'Enter 加入队列 · Shift+Enter 换行',
+      'composer.busy': '当前会话正在运行，可先加入队列，稍后再发送',
+      'guide.description': '收集要交给 AI 的任务，按工作区和会话整理；发送后由对应会话执行。',
       'composer.attach': '添加图片',
+      'attach.label': '图片',
       'image.remove': '移除图片',
       'image.tooLarge': '图片压缩后仍超过大小限制',
       'image.limit': '每条待办最多 4 张图片',
@@ -43,8 +46,11 @@ window.__ModuleLoader__.load({
       'inline.add': '添加待办',
       'inline.placeholder': '写一条待办，Enter 加入这个会话',
       'inline.hint': 'Enter 加入 · Shift+Enter 换行 · Esc 关闭',
+      'inline.submit': '加入',
+      'inline.cancel': '取消',
       'picker.placeholder': '搜索会话或工作区',
       'picker.empty': '没有匹配的会话',
+      'picker.hint': '↑↓ 选择 · Enter 确认 · Esc 关闭',
       'picker.other': '未归入工作区',
       'workspace.other': '未归入工作区',
       'session.current': '当前',
@@ -55,12 +61,18 @@ window.__ModuleLoader__.load({
       'hidden.showAll': '全部显示',
       'row.send': '发送并执行',
       'row.sending': '发送中…',
+      'row.more': '更多操作',
       'row.remove': '删除',
+      'action.move': '移动',
+      'action.edit': '编辑',
+      'action.delete': '删除',
       'meta.created': '创建 {time}',
       'meta.done': '完成 {time}',
       'time.today': '今天',
       'time.yesterday': '昨天',
       'edit.hint': 'Enter 保存 · Esc 取消',
+      'edit.save': '保存',
+      'edit.cancel': '取消',
       'fold.show': '展开全部（{count}）',
       'fold.hide': '收起较早项',
       'row.move': '移动到其他会话',
@@ -80,7 +92,11 @@ window.__ModuleLoader__.load({
       'priority.set': '设置优先级',
       clearDone: '清空已完成',
       'empty.title': '还没有待办',
-      'empty.body': '把想到的修复点写在上面的输入框里，随时发送给会话执行。',
+      'empty.body': '把想到的任务记在下方，选好会话，之后一条条交给 AI 执行。',
+      'empty.hint': 'Enter 加入队列 · 点击发送执行',
+      'summary.empty': '从一条待办开始',
+      'summary.done': '已完成 {count}',
+      'summary.allDone': '全部完成',
       'send.failed': '发送失败',
       'send.busy': '该会话正在处理任务，稍后再发送',
       'trigger.empty': '待办队列为空',
@@ -91,11 +107,14 @@ window.__ModuleLoader__.load({
       open: 'Open task queue',
       count: '{count} open',
       empty: 'Nothing queued',
-      'composer.placeholder': 'Write a task prompt, e.g. fix the blank login page. Shift+Enter for a new line',
+      'composer.placeholder': 'What needs doing? e.g. fix the blank login page…',
       'composer.add': 'Add',
       'composer.target': 'Send to',
-      'composer.hint': 'Press ▶ to send now; a busy session refuses new tasks until it is idle.',
+      'composer.hint': 'Enter to add · Shift+Enter for a new line',
+      'composer.busy': 'This session is running. Add the task now and send it when the session is idle.',
+      'guide.description': 'Collect tasks for the AI, organized by workspace and session. Send one and it runs in that session.',
       'composer.attach': 'Add image',
+      'attach.label': 'Image',
       'image.remove': 'Remove image',
       'image.tooLarge': 'Image is still too large after compression',
       'image.limit': 'Up to 4 images per task',
@@ -105,8 +124,11 @@ window.__ModuleLoader__.load({
       'inline.add': 'Add task',
       'inline.placeholder': 'Write a task for this session, Enter to add',
       'inline.hint': 'Enter adds · Shift+Enter newline · Esc closes',
+      'inline.submit': 'Add',
+      'inline.cancel': 'Cancel',
       'picker.placeholder': 'Search sessions or workspaces',
       'picker.empty': 'No matching sessions',
+      'picker.hint': '↑↓ to navigate · Enter to select · Esc to close',
       'picker.other': 'Other sessions',
       'workspace.other': 'Other sessions',
       'session.current': 'Current',
@@ -117,12 +139,18 @@ window.__ModuleLoader__.load({
       'hidden.showAll': 'Show all',
       'row.send': 'Send and run',
       'row.sending': 'Sending…',
+      'row.more': 'More actions',
       'row.remove': 'Delete',
+      'action.move': 'Move',
+      'action.edit': 'Edit',
+      'action.delete': 'Delete',
       'meta.created': 'Created {time}',
       'meta.done': 'Done {time}',
       'time.today': 'Today',
       'time.yesterday': 'Yesterday',
       'edit.hint': 'Enter saves · Esc cancels',
+      'edit.save': 'Save',
+      'edit.cancel': 'Cancel',
       'fold.show': 'Show all ({count})',
       'fold.hide': 'Collapse older items',
       'row.edit': 'Edit task',
@@ -142,149 +170,219 @@ window.__ModuleLoader__.load({
       'priority.set': 'Set priority',
       clearDone: 'Clear done',
       'empty.title': 'No tasks yet',
-      'empty.body': 'Write the next fix in the box above and send it to the session whenever you are ready.',
+      'empty.body': 'Capture the next task below, pick a session, and send it to the AI whenever you are ready.',
+      'empty.hint': 'Enter to add · Click send to run',
+      'summary.empty': 'Start with one task',
+      'summary.done': '{count} done',
+      'summary.allDone': 'All clear',
       'send.failed': 'Sending failed',
       'send.busy': 'This session is busy; send again when it is idle',
       'trigger.empty': 'Task queue is empty',
     };
 
     const CSS = `
-.dsh-tq { display:flex; flex-direction:column; height:100%; min-height:0; box-sizing:border-box; padding:12px 12px 8px; gap:10px; color:var(--dsw-alias-label-primary); font-size:13px; line-height:1.45; }
-.dsh-tq * { box-sizing:border-box; }
-.dsh-tq-head { display:flex; align-items:center; gap:8px; flex:none; }
-.dsh-tq-title { display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; }
-.dsh-tq-title-icon { flex:none; display:flex; color:var(--dsw-alias-brand-primary); }
+.dsh-tq {
+  --tq-tint: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  --tq-tint-strong: color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+  display:flex; flex-direction:column; height:100%; min-height:0; box-sizing:border-box;
+  padding:14px 12px 10px; gap:10px; color:var(--dsw-alias-label-primary);
+  font-size:13px; line-height:1.5; container-type:inline-size;
+}
+.dsh-tq *, .dsh-tq *::before, .dsh-tq *::after { box-sizing:border-box; }
+.dsh-tq button, .dsh-tq input, .dsh-tq textarea { font-family:inherit; }
+.dsh-tq button:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+.dsh-tq :where(input, textarea):focus-visible { outline:none; }
+.dsh-tq-head { flex:none; display:flex; align-items:flex-start; gap:9px; padding:0 2px; }
+.dsh-tq-brand { flex:none; width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--tq-tint); color:var(--dsw-alias-brand-primary); }
+.dsh-tq-heading { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.dsh-tq-title { font-size:14px; line-height:1.35; font-weight:650; letter-spacing:.01em; color:var(--dsw-alias-label-primary); }
+.dsh-tq-count { color:var(--dsw-alias-label-secondary); font-size:11.5px; line-height:1.45; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dsh-tq-head-actions { flex:none; display:flex; align-items:center; gap:2px; margin-top:1px; }
+.dsh-tq-spacer { flex:1; }
 .dsh-tq-tabtitle { display:inline-flex; align-items:center; gap:5px; min-width:0; }
 .dsh-tq-tabtitle-icon { flex:none; display:flex; color:currentColor; }
 .dsh-tq-tabtitle-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-count { color:var(--dsw-alias-label-secondary); font-size:11.5px; }
-.dsh-tq-spacer { flex:1; }
-.dsh-tq-link { border:0; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11.5px; cursor:pointer; padding:2px 6px; border-radius:6px; }
+.dsh-tq-link { flex:none; border:0; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; font-weight:500; line-height:1.5; cursor:pointer; padding:3px 6px; border-radius:6px; white-space:nowrap; transition:background-color .15s, color .15s; }
 .dsh-tq-link:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-composer { flex:none; display:flex; flex-direction:column; gap:8px; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); border-radius:10px; padding:8px; }
-.dsh-tq-composer:focus-within { border-color:var(--dsw-alias-border-l2); }
-.dsh-tq-input { width:100%; min-height:52px; max-height:160px; resize:none; border:0; outline:none; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:13px; line-height:1.5; padding:0; }
+.dsh-tq-composer { flex:none; display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid var(--dsw-alias-border-l1); border-radius:14px; background:var(--dsw-alias-bg-layer-1); transition:border-color .16s, box-shadow .16s; }
+.dsh-tq-composer:focus-within { border-color:color-mix(in srgb, var(--dsw-alias-brand-primary) 58%, var(--dsw-alias-border-l1)); box-shadow:0 0 0 3px var(--tq-tint); }
+.dsh-tq-input { width:100%; min-height:54px; max-height:160px; resize:none; border:0; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:13px; line-height:1.55; padding:0; }
 .dsh-tq-input::placeholder { color:var(--dsw-alias-label-secondary); }
-.dsh-tq-foot { display:flex; align-items:center; gap:6px; }
-.dsh-tq-target { flex:1; min-width:0; height:26px; display:flex; align-items:center; gap:5px; padding:0 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; cursor:pointer; text-align:left; }
-.dsh-tq-target:hover { border-color:var(--dsw-alias-border-l2); }
-.dsh-tq-target[aria-expanded="true"] { border-color:var(--dsw-alias-brand-primary); }
-.dsh-tq-target-ws { flex:none; max-width:44%; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-target-row { display:flex; align-items:center; gap:7px; min-width:0; }
+.dsh-tq-target-label { flex:none; color:var(--dsw-alias-label-secondary); font-size:10.5px; font-weight:500; line-height:1.5; white-space:nowrap; }
+.dsh-tq-target { flex:1; min-width:0; height:30px; display:flex; align-items:center; gap:5px; padding:0 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:9px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:11.5px; cursor:pointer; text-align:left; transition:border-color .15s, background-color .15s, box-shadow .15s; }
+.dsh-tq-target:hover { border-color:var(--dsw-alias-border-l2); background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-target[aria-expanded="true"] { border-color:var(--dsw-alias-brand-primary); background:var(--dsw-alias-bg-base); box-shadow:0 0 0 2px var(--tq-tint); }
+.dsh-tq-target-ws { flex:none; max-width:42%; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .dsh-tq-target-sep { flex:none; color:var(--dsw-alias-label-secondary); opacity:.55; }
-.dsh-tq-target-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-chevron { flex:none; display:flex; color:var(--dsw-alias-label-secondary); transition:transform .12s; }
+.dsh-tq-target-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+.dsh-tq-chevron { flex:none; display:flex; color:var(--dsw-alias-label-secondary); transition:transform .16s ease; }
 .dsh-tq-target[aria-expanded="true"] .dsh-tq-chevron { transform:rotate(180deg); }
-.dsh-tq-picker { display:flex; flex-direction:column; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-overlay); overflow:hidden; }
-.dsh-tq-search-row { display:flex; align-items:center; gap:6px; padding:6px 8px; border-bottom:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); }
-.dsh-tq-search { flex:1; min-width:0; height:20px; border:0; outline:none; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; padding:0; }
+.dsh-tq-picker { display:flex; flex-direction:column; border:1px solid var(--dsw-alias-border-l2); border-radius:12px; background:var(--dsw-alias-bg-overlay); overflow:hidden; box-shadow:0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent); }
+.dsh-tq-search-row { display:flex; align-items:center; gap:6px; padding:7px 9px; border-bottom:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); }
+.dsh-tq-search-row:focus-within { color:var(--dsw-alias-brand-primary); box-shadow:inset 0 -1px 0 var(--dsw-alias-brand-primary); }
+.dsh-tq-search { flex:1; min-width:0; height:22px; border:0; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; padding:0; }
 .dsh-tq-search::placeholder { color:var(--dsw-alias-label-secondary); }
-.dsh-tq-picker-list { max-height:min(224px, 38vh); overflow-y:auto; display:flex; flex-direction:column; gap:2px; padding:4px; }
+.dsh-tq-picker-list { max-height:min(232px, 36vh); overflow-y:auto; display:flex; flex-direction:column; gap:3px; padding:5px; overscroll-behavior:contain; }
 .dsh-tq-picker-group { display:flex; flex-direction:column; gap:1px; }
-.dsh-tq-picker-group-title { padding:4px 6px 2px; font-size:10.5px; font-weight:600; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-picker-row { display:flex; align-items:center; gap:6px; width:100%; padding:5px 6px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.dsh-tq-picker-group-title { padding:5px 6px 2px; font-size:10px; line-height:1.4; font-weight:600; letter-spacing:.03em; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-picker-row { display:flex; align-items:center; gap:6px; width:100%; min-height:30px; padding:5px 7px; border:0; border-radius:7px; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; line-height:1.45; text-align:left; cursor:pointer; transition:background-color .12s, color .12s; }
 .dsh-tq-picker-row:hover, .dsh-tq-picker-row[data-highlight="true"] { background:var(--dsw-alias-bg-layer-2); }
-.dsh-tq-picker-row[data-selected="true"] { color:var(--dsw-alias-brand-primary); }
+.dsh-tq-picker-row[data-selected="true"] { color:var(--dsw-alias-brand-primary); font-weight:600; }
 .dsh-tq-picker-row-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-dot { flex:none; width:6px; height:6px; border-radius:999px; background:var(--dsw-alias-state-success-primary); }
-.dsh-tq-picker-empty { padding:10px 8px; font-size:11.5px; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-add { flex:none; height:26px; padding:0 10px; border:0; border-radius:8px; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
-.dsh-tq-add:disabled { opacity:.45; cursor:default; }
-.dsh-tq-hint { color:var(--dsw-alias-label-secondary); font-size:11px; line-height:1.5; }
-.dsh-tq-list { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:14px; padding-right:2px; }
-.dsh-tq-workspace { display:flex; flex-direction:column; gap:6px; }
-.dsh-tq-workspace-head { display:flex; align-items:baseline; gap:5px; min-width:0; padding:0 2px; }
-.dsh-tq-workspace-icon { flex:none; display:flex; align-self:center; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-workspace-title { flex:0 1 auto; max-width:56%; min-width:0; font-size:13.5px; line-height:1.35; font-weight:600; color:var(--dsw-alias-label-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-workspace-sep { flex:none; font-size:11px; color:var(--dsw-alias-label-secondary); opacity:.5; }
-.dsh-tq-workspace-path { flex:1 1 auto; min-width:0; font-size:11px; line-height:1.35; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dsh-tq-workspace-count { flex:none; align-self:center; margin-left:auto; font-size:11px; color:var(--dsw-alias-label-secondary); border:1px solid var(--dsw-alias-border-l1); border-radius:999px; padding:0 6px; line-height:18px; }
-.dsh-tq-sessions { display:flex; flex-direction:column; gap:8px; padding-left:8px; border-left:1px solid var(--dsw-alias-border-l1); }
-.dsh-tq-group { display:flex; flex-direction:column; gap:2px; }
-.dsh-tq-group-head { display:flex; align-items:center; gap:6px; padding:0 2px 3px; min-width:0; }
-.dsh-tq-group-title { flex:1 1 auto; font-size:11.5px; font-weight:600; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
-.dsh-tq-group-count { flex:none; font-size:10.5px; color:var(--dsw-alias-label-secondary); border:1px solid var(--dsw-alias-border-l1); border-radius:999px; padding:0 6px; line-height:16px; }
-.dsh-tq-addtodo { align-self:flex-start; display:inline-flex; align-items:center; gap:4px; margin:1px 0 0 2px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11.5px; padding:3px 6px; cursor:pointer; }
-.dsh-tq-addtodo:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-inline { display:flex; flex-direction:column; gap:4px; padding:2px 0 0 2px; }
-.dsh-tq-inline-input { width:100%; resize:none; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; line-height:1.5; padding:6px 8px; outline:none; }
-.dsh-tq-inline-input:focus { border-color:var(--dsw-alias-brand-primary); }
-.dsh-tq-inline-hint { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-inline-hint.is-error { color:var(--dsw-alias-state-error-primary); }
-.dsh-tq-inline-foot { display:flex; align-items:center; gap:6px; }
-.dsh-tq-attach { flex:none; width:26px; height:26px; padding:0; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.dsh-tq-attach:hover { border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-thumbs { display:flex; flex-wrap:wrap; gap:4px; }
-.dsh-tq-thumb { position:relative; width:44px; height:44px; border-radius:6px; overflow:hidden; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); }
-.dsh-tq-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
-.dsh-tq-thumb-remove { position:absolute; top:1px; right:1px; width:14px; height:14px; padding:0; border:0; border-radius:999px; background:var(--dsw-alias-bg-overlay); color:var(--dsw-alias-label-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:opacity .12s; }
-.dsh-tq-thumb:hover .dsh-tq-thumb-remove { opacity:1; }
-.dsh-tq-warn { font-size:10.5px; color:var(--dsw-alias-state-error-primary); }
-.dsh-tq-busy { flex:none; font-size:10.5px; color:var(--dsw-alias-state-success-primary); }
-.dsh-tq-hide { flex:none; width:18px; height:18px; padding:0; border:0; border-radius:4px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:0; transition:opacity .12s; }
-.dsh-tq-group:hover .dsh-tq-hide, .dsh-tq-group:focus-within .dsh-tq-hide { opacity:1; }
+.dsh-tq-current-tag { flex:none; display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:999px; background:var(--tq-tint); color:var(--dsw-alias-brand-primary); font-size:10px; line-height:1; font-weight:600; }
+.dsh-tq-dot { flex:none; width:6px; height:6px; border-radius:999px; background:var(--dsw-alias-brand-primary); }
+.dsh-tq-picker-empty { padding:16px 10px; font-size:11.5px; line-height:1.5; color:var(--dsw-alias-label-secondary); text-align:center; }
+.dsh-tq-picker-hint { padding:5px 9px; border-top:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); font-size:10px; line-height:1.45; }
+.dsh-tq-foot { display:flex; align-items:center; flex-wrap:wrap; gap:4px; min-width:0; }
+.dsh-tq-add { flex:none; height:30px; padding:0 12px; border:0; border-radius:9px; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); font:inherit; font-size:12px; font-weight:600; line-height:1.4; display:inline-flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; white-space:nowrap; transition:filter .14s, transform .14s, opacity .14s; }
+.dsh-tq-add:hover:not(:disabled) { filter:brightness(1.07); }
+.dsh-tq-add:active:not(:disabled) { transform:translateY(1px); }
+.dsh-tq-add:disabled { opacity:.42; cursor:not-allowed; }
+.dsh-tq-add.is-sm { height:26px; padding:0 9px; border-radius:8px; font-size:11px; }
+.dsh-tq-hint { color:var(--dsw-alias-label-secondary); font-size:10.5px; line-height:1.5; }
+.dsh-tq-hint.is-warn { color:var(--dsw-alias-state-warn-primary); }
+.dsh-tq-list { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:16px; padding:1px 3px 6px 1px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:var(--dsw-alias-border-l2) transparent; }
+.dsh-tq-workspace { display:flex; flex-direction:column; gap:7px; }
+.dsh-tq-workspace-head { display:grid; grid-template-columns:24px minmax(0, 1fr) auto; align-items:center; column-gap:8px; min-width:0; padding:0 2px; }
+.dsh-tq-workspace-icon { width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); }
+.dsh-tq-workspace-info { min-width:0; display:flex; flex-direction:column; gap:0; }
+.dsh-tq-workspace-title { min-width:0; font-size:12.5px; line-height:1.4; font-weight:650; color:var(--dsw-alias-label-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-workspace-path { min-width:0; font-size:10.5px; line-height:1.4; color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-workspace-side { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:3px; max-width:150px; }
+.dsh-tq-workspace-count { flex:none; min-width:22px; height:20px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10.5px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; }
+.dsh-tq-sessions { display:flex; flex-direction:column; gap:9px; padding-left:10px; margin-left:4px; border-left:1px solid var(--dsw-alias-border-l1); }
+.dsh-tq-group { display:flex; flex-direction:column; gap:2px; padding:8px 6px 6px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); transition:border-color .16s, background-color .16s, box-shadow .16s; }
+.dsh-tq-group-head { display:flex; align-items:center; gap:5px; min-width:0; padding:0 2px 4px; }
+.dsh-tq-group-title { flex:1 1 auto; min-width:0; font-size:12px; line-height:1.45; font-weight:600; color:var(--dsw-alias-label-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-group-count { flex:none; min-width:20px; height:18px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; }
+.dsh-tq-running { flex:none; display:inline-flex; align-items:center; gap:4px; height:18px; padding:0 6px; border-radius:999px; background:var(--tq-tint); color:var(--dsw-alias-brand-primary); font-size:10px; line-height:1; font-weight:600; white-space:nowrap; }
+.dsh-tq-running-dot { width:5px; height:5px; border-radius:999px; background:currentColor; }
+.dsh-tq-hide { position:relative; flex:none; width:22px; height:22px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; opacity:.55; transition:opacity .15s, background-color .15s, color .15s; }
+.dsh-tq-hide::before { content:''; position:absolute; inset:-3px; border-radius:8px; }
+.dsh-tq-group:hover .dsh-tq-hide, .dsh-tq-hide:focus-visible { opacity:1; }
 .dsh-tq-hide:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-folded-note { font-size:10.5px; color:var(--dsw-alias-label-secondary); padding:0 2px 2px; }
-.dsh-tq-hidden { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:6px; padding:8px 2px 2px; border-top:1px solid var(--dsw-alias-border-l1); font-size:10.5px; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-row { display:flex; align-items:flex-start; gap:4px; padding:5px 4px; border-radius:8px; }
-.dsh-tq-row:hover { background:var(--dsw-alias-bg-layer-1); }
+.dsh-tq-folded-note { padding:3px 4px 1px; font-size:10.5px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-hidden { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:2px; padding:10px 2px 2px; border-top:1px solid var(--dsw-alias-border-l1); font-size:10.5px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-hidden .dsh-tq-link { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:left; }
+.dsh-tq-addtodo { align-self:stretch; display:inline-flex; align-items:center; justify-content:flex-start; gap:5px; height:28px; margin-top:2px; padding:0 7px; border:0; border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11.5px; font-weight:500; cursor:pointer; transition:background-color .15s, color .15s; }
+.dsh-tq-addtodo:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-inline { display:flex; flex-direction:column; gap:6px; margin-top:3px; padding:8px; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1)); border-radius:10px; background:var(--dsw-alias-bg-base); box-shadow:0 0 0 2px var(--tq-tint); }
+.dsh-tq-inline:focus-within { border-color:var(--dsw-alias-brand-primary); }
+.dsh-tq-inline-input { width:100%; min-height:42px; resize:none; border:0; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12.5px; line-height:1.55; padding:0; }
+.dsh-tq-inline-input::placeholder { color:var(--dsw-alias-label-secondary); }
+.dsh-tq-inline-foot { display:flex; align-items:center; flex-wrap:wrap; gap:3px; }
+.dsh-tq-inline-hint { font-size:10.5px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-inline-hint.is-error { padding:5px 7px; border-radius:7px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color:var(--dsw-alias-state-error-primary); overflow-wrap:anywhere; }
+.dsh-tq-inline-close { flex:none; width:26px; height:26px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.dsh-tq-inline-close:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-attach, .dsh-tq-pri-pick { flex:none; height:28px; min-width:28px; padding:0 7px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; font-weight:500; line-height:1.4; display:inline-flex; align-items:center; justify-content:center; gap:4px; cursor:pointer; white-space:nowrap; transition:background-color .15s, color .15s, border-color .15s; }
+.dsh-tq-attach:hover, .dsh-tq-pri-pick:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
+.dsh-tq-pri-pick[data-priority="high"] { color:var(--dsw-alias-state-warn-primary); background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
+.dsh-tq-pri-pick[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
+.dsh-tq-thumbs { display:flex; flex-wrap:wrap; gap:5px; }
+.dsh-tq-thumb { position:relative; width:48px; height:48px; border-radius:8px; overflow:hidden; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.dsh-tq-thumb-remove { position:absolute; top:2px; right:2px; width:20px; height:20px; padding:0; border:1px solid var(--dsw-alias-border-l1); border-radius:999px; background:var(--dsw-alias-bg-overlay); color:var(--dsw-alias-label-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color .15s, color .15s, border-color .15s; }
+.dsh-tq-thumb-remove::before { content:''; position:absolute; inset:-2px; border-radius:999px; }
+.dsh-tq-thumb-remove:hover { border-color:var(--dsw-alias-state-error-primary); color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-warn { padding:7px 9px; border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color:var(--dsw-alias-state-error-primary); font-size:10.5px; line-height:1.5; }
+.dsh-tq-row { display:flex; flex-direction:column; gap:2px; padding:7px 6px 6px; border:1px solid transparent; border-radius:10px; transition:background-color .15s, border-color .15s, opacity .15s; }
+.dsh-tq-row:hover, .dsh-tq-row:focus-within { background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-row[data-done="true"] { background:transparent; }
+.dsh-tq-row[data-done="true"]:hover, .dsh-tq-row[data-done="true"]:focus-within { background:var(--dsw-alias-bg-layer-2); }
 .dsh-tq-row[data-dragging="true"] { opacity:.5; }
-.dsh-tq-grip { flex:none; width:10px; height:18px; margin-top:2px; display:flex; align-items:center; justify-content:center; color:var(--dsw-alias-label-secondary); opacity:0; cursor:grab; }
-.dsh-tq-row:hover .dsh-tq-grip { opacity:.75; }
-.dsh-tq-check { flex:none; width:16px; height:16px; margin-top:2px; padding:0; border:1px solid var(--dsw-alias-border-l2); border-radius:5px; background:transparent; color:var(--dsw-alias-bg-base); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.dsh-tq-row-main { display:grid; grid-template-columns:18px minmax(0, 1fr) auto; align-items:start; column-gap:8px; }
+.dsh-tq-check { position:relative; flex:none; width:18px; height:18px; margin-top:1px; padding:0; border:1.5px solid var(--dsw-alias-border-l2); border-radius:6px; background:transparent; color:var(--dsw-alias-bg-base); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s; }
+.dsh-tq-check::before { content:''; position:absolute; inset:-5px; border-radius:8px; }
+.dsh-tq-check:hover { border-color:var(--dsw-alias-brand-primary); background:var(--tq-tint); }
+.dsh-tq-check:active { transform:scale(.92); }
 .dsh-tq-check[data-done="true"] { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
-.dsh-tq-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.dsh-tq-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.5; }
+.dsh-tq-check[data-done="true"]:hover { background:var(--dsw-alias-brand-primary); }
+.dsh-tq-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.dsh-tq-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.55; color:var(--dsw-alias-label-primary); }
+.dsh-tq-text:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; border-radius:4px; }
+.dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-textline { display:flex; align-items:flex-start; gap:3px; min-width:0; }
 .dsh-tq-textline .dsh-tq-text { flex:1; min-width:0; }
 .dsh-tq-textline .dsh-tq-edit { flex:1; min-width:0; }
-.dsh-tq-pri { flex:none; width:14px; height:15px; margin-top:2px; padding:0; border:0; border-radius:4px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.dsh-tq-pri:hover { background:var(--dsw-alias-bg-layer-2); }
-.dsh-tq-pri[data-priority="high"] { color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; text-decoration-thickness:1px; }
+.dsh-tq-meta { display:flex; align-items:center; flex-wrap:wrap; gap:3px 5px; min-height:20px; font-size:10.5px; line-height:1.45; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-meta-time { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dsh-tq-meta-sep { flex:none; opacity:.55; }
+.dsh-tq-grip { flex:none; width:15px; height:20px; margin-left:-3px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:4px; color:var(--dsw-alias-label-secondary); opacity:.5; cursor:grab; transition:opacity .15s, background-color .15s; }
+.dsh-tq-row:hover .dsh-tq-grip, .dsh-tq-grip:focus-visible { opacity:.9; }
+.dsh-tq-grip:hover { background:var(--dsw-alias-bg-layer-1); }
+.dsh-tq-grip:active { cursor:grabbing; }
+.dsh-tq-pri { flex:none; display:inline-flex; align-items:center; gap:3px; height:20px; margin-left:-3px; padding:0 5px 0 4px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:10.5px; line-height:1; font-weight:500; cursor:pointer; transition:background-color .15s, color .15s; }
+.dsh-tq-pri:hover { background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.dsh-tq-pri[data-priority="high"] { color:var(--dsw-alias-state-warn-primary); background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
 .dsh-tq-pri[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
-.dsh-tq-pri-pick { flex:none; width:26px; height:26px; padding:0; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.dsh-tq-pri-pick:hover { border-color:var(--dsw-alias-border-l2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-pri-pick[data-priority="high"] { color:var(--dsw-alias-state-error-primary); border-color:var(--dsw-alias-state-error-primary); }
-.dsh-tq-pri-pick[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
-.dsh-tq-edit { width:100%; resize:none; border:1px solid var(--dsw-alias-brand-primary); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12.5px; line-height:1.5; padding:6px 8px; outline:none; }
-.dsh-tq-editbar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; }
-.dsh-tq-pri-seg { display:inline-flex; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; overflow:hidden; }
-.dsh-tq-pri-opt { border:0; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; line-height:1.5; padding:3px 8px; cursor:pointer; }
+.dsh-tq-more { position:relative; flex:none; width:24px; height:22px; margin-left:auto; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; opacity:.72; transition:opacity .15s, background-color .15s, color .15s; }
+.dsh-tq-more::before { content:''; position:absolute; inset:-3px -2px; border-radius:8px; }
+.dsh-tq-row:hover .dsh-tq-more, .dsh-tq-more:focus-visible, .dsh-tq-more[aria-expanded="true"] { opacity:1; }
+.dsh-tq-more:hover, .dsh-tq-more[aria-expanded="true"] { background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.dsh-tq-sendbtn { flex:none; width:28px; height:28px; margin-top:-2px; padding:0; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, transparent); border-radius:8px; background:var(--tq-tint); color:var(--dsw-alias-brand-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color .15s, border-color .15s, transform .15s, opacity .15s; }
+.dsh-tq-sendbtn:hover:not(:disabled):not([aria-disabled="true"]) { background:var(--tq-tint-strong); border-color:color-mix(in srgb, var(--dsw-alias-brand-primary) 52%, transparent); }
+.dsh-tq-sendbtn:active:not(:disabled):not([aria-disabled="true"]) { transform:translateY(1px); }
+.dsh-tq-sendbtn:disabled, .dsh-tq-sendbtn[aria-disabled="true"] { color:var(--dsw-alias-label-secondary); border-color:transparent; background:transparent; opacity:.42; cursor:not-allowed; }
+.dsh-tq-spinner { width:12px; height:12px; border:1.6px solid currentColor; border-right-color:transparent; border-radius:999px; animation:dsh-tq-spin .75s linear infinite; }
+.dsh-tq-actions { display:flex; flex-wrap:wrap; align-items:center; gap:2px; margin:4px 0 0 0; padding:5px 0 0 2px; border-top:1px solid var(--dsw-alias-border-l1); animation:dsh-tq-reveal .16s ease-out; }
+.dsh-tq-act { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 7px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:10.5px; font-weight:500; line-height:1.4; cursor:pointer; white-space:nowrap; transition:background-color .15s, color .15s; }
+.dsh-tq-act:hover { background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.dsh-tq-act.is-danger:hover { background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-edit { width:100%; resize:none; border:1px solid var(--dsw-alias-brand-primary); border-radius:8px; background:var(--dsw-alias-bg-base); color:var(--dsw-alias-label-primary); font:inherit; font-size:12.5px; line-height:1.55; padding:6px 8px; box-shadow:0 0 0 2px var(--tq-tint); }
+.dsh-tq-editbar { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-top:2px; }
+.dsh-tq-pri-seg { display:inline-flex; align-items:center; flex:none; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); overflow:hidden; }
+.dsh-tq-pri-opt { height:26px; border:0; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:10.5px; line-height:1.4; padding:0 7px; cursor:pointer; }
 .dsh-tq-pri-opt + .dsh-tq-pri-opt { border-left:1px solid var(--dsw-alias-border-l1); }
-.dsh-tq-pri-opt[data-priority="high"] { color:var(--dsw-alias-state-error-primary); }
+.dsh-tq-pri-opt[data-priority="high"] { color:var(--dsw-alias-state-warn-primary); }
 .dsh-tq-pri-opt[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
-.dsh-tq-pri-opt[data-active="true"] { background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-pri-opt[data-active="true"] { background:var(--dsw-alias-bg-layer-2); font-weight:600; }
 .dsh-tq-pri-opt[data-active="true"][data-priority="normal"] { color:var(--dsw-alias-label-primary); }
-.dsh-tq-edit-hint { font-size:10.5px; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-move { display:flex; flex-direction:column; gap:4px; margin-top:4px; padding:4px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-overlay); }
+.dsh-tq-pri-opt[data-active="true"][data-priority="high"] { background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
+.dsh-tq-edit-hint { padding:0 2px; font-size:10px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-edit-cancel, .dsh-tq-edit-save { flex:none; height:26px; padding:0 8px; border-radius:7px; font:inherit; font-size:10.5px; font-weight:600; line-height:1.4; cursor:pointer; white-space:nowrap; }
+.dsh-tq-edit-cancel { border:1px solid var(--dsw-alias-border-l1); background:transparent; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-edit-cancel:hover { background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-primary); }
+.dsh-tq-edit-save { border:0; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); }
+.dsh-tq-edit-save:hover { filter:brightness(1.07); }
+.dsh-tq-edit-save:disabled { opacity:.42; cursor:not-allowed; }
+.dsh-tq-move { display:flex; flex-direction:column; gap:4px; margin-top:3px; padding:5px; border:1px solid var(--dsw-alias-border-l2); border-radius:10px; background:var(--dsw-alias-bg-overlay); box-shadow:0 6px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); }
 .dsh-tq-move-search { display:flex; align-items:center; gap:6px; padding:4px 6px; border-bottom:1px solid var(--dsw-alias-border-l1); color:var(--dsw-alias-label-secondary); }
-.dsh-tq-move-list { max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
-.dsh-tq-move-row { display:flex; align-items:center; gap:6px; width:100%; padding:4px 6px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.dsh-tq-move-search:focus-within { color:var(--dsw-alias-brand-primary); box-shadow:inset 0 -1px 0 var(--dsw-alias-brand-primary); }
+.dsh-tq-move-list { max-height:184px; overflow-y:auto; display:flex; flex-direction:column; gap:2px; overscroll-behavior:contain; }
+.dsh-tq-move-row { display:flex; align-items:center; gap:6px; width:100%; min-height:28px; padding:4px 6px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:11.5px; line-height:1.45; text-align:left; cursor:pointer; }
 .dsh-tq-move-row:hover, .dsh-tq-move-row[data-active="true"] { background:var(--dsw-alias-bg-layer-2); }
 .dsh-tq-move-row:disabled { opacity:.45; cursor:default; }
-.dsh-tq-group[data-drop="true"] { outline:1px dashed var(--dsw-alias-brand-primary); outline-offset:2px; border-radius:8px; }
-.dsh-tq-row[data-moved="true"] { animation:dsh-tq-moved 1.2s ease-out; }
-@keyframes dsh-tq-moved { from { background:var(--dsw-alias-bg-layer-2); } to { background:transparent; } }
-.dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
-.dsh-tq-row[data-done="true"] .dsh-tq-text { color:var(--dsw-alias-label-secondary); text-decoration:line-through; }
-.dsh-tq-note { font-size:11px; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-meta { display:flex; align-items:center; gap:4px; font-size:10.5px; line-height:1.4; color:var(--dsw-alias-label-secondary); opacity:.9; }
-.dsh-tq-meta > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.dsh-tq-meta-sep { flex:none; opacity:.6; }
-.dsh-tq-note.is-error { color:var(--dsw-alias-state-error-primary); overflow-wrap:anywhere; }
-.dsh-tq-actions { flex:none; display:flex; align-items:center; gap:1px; opacity:0; transition:opacity .12s; }
-.dsh-tq-row:hover .dsh-tq-actions, .dsh-tq-row:focus-within .dsh-tq-actions { opacity:1; }
-.dsh-tq-icon { width:22px; height:22px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.dsh-tq-icon:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-icon:disabled { opacity:.4; cursor:default; }
-.dsh-tq-sendbtn { flex:none; width:22px; height:22px; margin-top:-2px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-brand-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.dsh-tq-sendbtn:hover { background:var(--dsw-alias-bg-layer-2); }
-.dsh-tq-sendbtn:disabled { color:var(--dsw-alias-label-secondary); opacity:.4; cursor:default; }
-.dsh-tq-empty { flex:1; min-height:0; display:flex; flex-direction:column; gap:4px; padding:16px 4px; }
-.dsh-tq-empty-title { font-size:12.5px; font-weight:600; }
-.dsh-tq-empty-body { font-size:11.5px; color:var(--dsw-alias-label-secondary); }
-.dsh-tq-trigger { position:relative; display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; }
+.dsh-tq-group[data-drop="true"] { border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-layer-1)); box-shadow:0 0 0 2px var(--tq-tint); }
+.dsh-tq-row[data-moved="true"] { animation:dsh-tq-moved 1.4s ease-out; }
+.dsh-tq-note { display:flex; align-items:flex-start; gap:5px; font-size:10.5px; line-height:1.5; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-note > svg { flex:none; margin-top:1px; }
+.dsh-tq-note.is-error { padding:5px 7px; border-radius:7px; background:color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); color:var(--dsw-alias-state-error-primary); overflow-wrap:anywhere; }
+.dsh-tq-empty { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:20px 16px 28px; text-align:center; }
+.dsh-tq-empty-art { width:56px; height:56px; margin-bottom:6px; display:flex; align-items:center; justify-content:center; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, var(--dsw-alias-border-l1)); border-radius:18px; background:linear-gradient(145deg, var(--tq-tint), var(--dsw-alias-bg-layer-1)); color:var(--dsw-alias-brand-primary); }
+.dsh-tq-empty-title { font-size:13.5px; line-height:1.45; font-weight:600; color:var(--dsw-alias-label-primary); }
+.dsh-tq-empty-body { max-width:232px; font-size:11.5px; line-height:1.7; color:var(--dsw-alias-label-secondary); }
+.dsh-tq-empty-hint { display:inline-flex; align-items:center; gap:5px; margin-top:6px; padding:4px 9px; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10px; line-height:1.5; }
+.dsh-tq-trigger { position:relative; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--dsw-alias-label-secondary); cursor:pointer; transition:background-color .15s, color .15s; }
 .dsh-tq-trigger:hover { background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary); }
-.dsh-tq-badge { position:absolute; top:-3px; right:-4px; min-width:15px; height:15px; padding:0 4px; border-radius:999px; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); font-size:9.5px; font-weight:700; line-height:15px; text-align:center; box-shadow:0 0 0 1.5px var(--dsw-alias-bg-base); }
+.dsh-tq-trigger:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; }
+.dsh-tq-badge { position:absolute; top:-3px; right:-4px; min-width:15px; height:15px; padding:0 4px; border-radius:999px; background:var(--dsw-alias-brand-primary); color:var(--dsw-alias-bg-base); font-size:9.5px; font-weight:700; line-height:15px; text-align:center; font-variant-numeric:tabular-nums; box-shadow:0 0 0 1.5px var(--dsw-alias-bg-base); }
+.dsh-tq-list::-webkit-scrollbar, .dsh-tq-picker-list::-webkit-scrollbar, .dsh-tq-move-list::-webkit-scrollbar { width:8px; height:8px; }
+.dsh-tq-list::-webkit-scrollbar-thumb, .dsh-tq-picker-list::-webkit-scrollbar-thumb, .dsh-tq-move-list::-webkit-scrollbar-thumb { border:2px solid transparent; border-radius:999px; background:var(--dsw-alias-border-l2); background-clip:content-box; }
+.dsh-tq-list::-webkit-scrollbar-track, .dsh-tq-picker-list::-webkit-scrollbar-track, .dsh-tq-move-list::-webkit-scrollbar-track { background:transparent; }
+@keyframes dsh-tq-moved { from { background:var(--tq-tint-strong); } to { background:transparent; } }
+@keyframes dsh-tq-reveal { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:translateY(0); } }
+@keyframes dsh-tq-spin { to { transform:rotate(360deg); } }
+@container (max-width:310px) {
+  .dsh-tq-target-label { display:none; }
+  .dsh-tq-workspace-path { display:none; }
+  .dsh-tq-act { padding:0 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-tq *, .dsh-tq *::before, .dsh-tq *::after { animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+}
 `;
 
     function installStyle() {
@@ -641,6 +739,40 @@ window.__ModuleLoader__.load({
           next[index] = { ...next[index], text: value };
           publish(next, true);
         },
+        /** Roll text, priority, and images back to the snapshot taken when edit mode opened. */
+        restoreItem(id, original) {
+          const index = indexOf(id);
+          if (index < 0 || original === null || original === undefined) return;
+          const current = items[index];
+          const text =
+            typeof original.text === 'string' && original.text.trim() !== '' ? original.text.trim() : current.text;
+          const priority = normalizePriority(original.priority);
+          const currentImages = Array.isArray(current.images) ? current.images : [];
+          const originalImages = Array.isArray(original.images)
+            ? original.images.slice(0, MAX_IMAGES).map((image) => ({ ...image }))
+            : [];
+          const sameImages =
+            originalImages.length === currentImages.length &&
+            originalImages.every(
+              (image, position) =>
+                image.id === currentImages[position].id &&
+                image.mediaType === currentImages[position].mediaType &&
+                image.data === currentImages[position].data &&
+                image.name === currentImages[position].name,
+            );
+          if (text === current.text && priority === current.priority && sameImages) return;
+          const updated = { ...current, text, priority };
+          if (originalImages.length > 0) updated.images = originalImages;
+          else delete updated.images;
+          const next = items.slice();
+          next[index] = updated;
+          if (totalImageChars(next) > MAX_TOTAL_CHARS) {
+            if (currentImages.length > 0) updated.images = currentImages;
+            else delete updated.images;
+            next[index] = updated;
+          }
+          publish(next, true);
+        },
         remove(id) {
           const index = indexOf(id);
           if (index < 0) return;
@@ -831,6 +963,10 @@ window.__ModuleLoader__.load({
       h(Glyph, { paths: ['M11 4a7 7 0 100 14 7 7 0 000-14z', 'M20 20l-3.6-3.6'], size: 12, width: 1.9 });
     const IconUp = () => h(Glyph, { paths: ['M6 14l6-6 6 6'], size: 12, width: 2 });
     const IconDown = () => h(Glyph, { paths: ['M6 10l6 6 6-6'], size: 12, width: 2 });
+    const IconPlus = () => h(Glyph, { paths: ['M12 5v14', 'M5 12h14'], size: 12, width: 2 });
+    const IconMore = () => h(Glyph, { paths: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'], size: 13, width: 2.8 });
+    const IconAlert = () =>
+      h(Glyph, { paths: ['M12 8v5', 'M12 16.5h.01', 'M12 4.2L2.9 19h18.2z'], size: 12, width: 1.9 });
     const IconGrip = () =>
       h(Glyph, {
         paths: ['M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01'],
@@ -891,6 +1027,7 @@ window.__ModuleLoader__.load({
       const [editDraft, setEditDraft] = React.useState('');
       const [expandedWorkspaces, setExpandedWorkspaces] = React.useState({});
       const [moveFor, setMoveFor] = React.useState(undefined);
+      const [menuFor, setMenuFor] = React.useState(undefined);
       const [moveQuery, setMoveQuery] = React.useState('');
       const [moveIndex, setMoveIndex] = React.useState(0);
       const [justMoved, setJustMoved] = React.useState(undefined);
@@ -904,14 +1041,32 @@ window.__ModuleLoader__.load({
       const [inlinePriority, setInlinePriority] = React.useState('normal');
       const [attachTarget, setAttachTarget] = React.useState('composer');
       const searchRef = React.useRef(null);
+      const targetRef = React.useRef(null);
+      const panelRef = React.useRef(null);
+      const pickerListRef = React.useRef(null);
       const composerRef = React.useRef(null);
       const inlineRef = React.useRef(null);
       const editRef = React.useRef(null);
       const moveRef = React.useRef(null);
+      const moveListRef = React.useRef(null);
+      const moreButtonRefs = React.useRef(new Map());
+      const actionTrayRefs = React.useRef(new Map());
+      const inlineAddRefs = React.useRef(new Map());
+      const editOriginalRef = React.useRef(null);
+      const editTokenRef = React.useRef(0);
+      const instanceIdRef = React.useRef(null);
+      if (instanceIdRef.current === null) {
+        instanceIdRef.current = 'dsh-tq-' + Math.random().toString(36).slice(2, 8);
+      }
       const flashTimer = React.useRef(null);
       const fileRef = React.useRef(null);
       const dragId = React.useRef(undefined);
       const previousSession = React.useRef(sessionId);
+      const instanceId = instanceIdRef.current;
+      const targetListId = instanceId + '-target-list';
+      const targetOptionId = (id) => instanceId + '-target-' + encodeURIComponent(id);
+      const moveListId = instanceId + '-move-list';
+      const moveOptionId = (id) => instanceId + '-move-' + encodeURIComponent(id);
 
       React.useEffect(() => {
         if (previousSession.current === sessionId) return;
@@ -965,6 +1120,58 @@ window.__ModuleLoader__.load({
         return () => document.removeEventListener('pointerdown', onPointerDown, true);
       }, [pickerOpen]);
 
+      React.useEffect(() => {
+        if (menuFor === undefined) return;
+        const onPointerDown = (event) => {
+          const target = event.target;
+          if (target instanceof Element && target.closest('.dsh-tq-row[data-menu="true"]') !== null) return;
+          setMenuFor(undefined);
+        };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => document.removeEventListener('pointerdown', onPointerDown, true);
+      }, [menuFor]);
+
+      function focusLater(resolveNode) {
+        setTimeout(() => {
+          const node = resolveNode();
+          if (node !== null && node !== undefined && typeof node.focus === 'function') node.focus();
+        }, 0);
+      }
+
+      const focusTarget = () => focusLater(() => targetRef.current);
+      const focusMore = (id) => focusLater(() => moreButtonRefs.current.get(id) ?? null);
+      const focusActionTray = (id) =>
+        focusLater(() => {
+          const tray = actionTrayRefs.current.get(id);
+          return tray === undefined || tray === null ? null : tray.querySelector('button');
+        });
+      const focusInlineAdd = (sessionId) => focusLater(() => inlineAddRefs.current.get(sessionId) ?? null);
+      const focusFirstRowControl = () =>
+        focusLater(() => {
+          const panel = panelRef.current;
+          if (panel === null) return null;
+          return panel.querySelector('.dsh-tq-more') ?? panel.querySelector('.dsh-tq-input');
+        });
+
+      React.useEffect(() => {
+        setErrors((current) => {
+          let next = null;
+          for (const [id, entry] of Object.entries(current)) {
+            const item = state.items.find((candidate) => candidate.id === id);
+            const summary = item === undefined ? undefined : byId[item.sessionId];
+            const stale =
+              item === undefined ||
+              item.done ||
+              item.sessionId !== entry.sessionId ||
+              (entry.busy === true && !(summary !== undefined && summary.running === true));
+            if (!stale) continue;
+            if (next === null) next = { ...current };
+            delete next[id];
+          }
+          return next === null ? current : next;
+        });
+      }, [state.items, byId]);
+
       const groups = [];
       {
         const groupsById = new Map();
@@ -991,6 +1198,13 @@ window.__ModuleLoader__.load({
 
       const openCount = state.items.filter((item) => !item.done).length;
       const doneCount = state.items.length - openCount;
+      const summaryText =
+        groups.length === 0
+          ? t('summary.empty')
+          : openCount === 0
+            ? t('summary.allDone')
+            : t('count', { count: openCount }) +
+              (doneCount > 0 ? ' · ' + t('summary.done', { count: doneCount }) : '');
 
       const hiddenSet = new Set(state.hidden);
       const hiddenSessionEntries = [];
@@ -1093,7 +1307,19 @@ window.__ModuleLoader__.load({
           const workspace = workspaceBySession.get(id);
           const workspaceTitle = workspace !== undefined ? workspace.title : t('picker.other');
           if (needle !== '') {
-            const haystack = (title + '\n' + workspaceTitle + '\n' + (summary !== undefined && summary.cwd ? summary.cwd : '') + '\n' + id).toLowerCase();
+            const workspacePath = workspace !== undefined && typeof workspace.path === 'string' ? workspace.path : '';
+            const sessionCwd = summary !== undefined && summary.cwd ? summary.cwd : '';
+            const haystack = (
+              title +
+              '\n' +
+              workspaceTitle +
+              '\n' +
+              sessionCwd +
+              '\n' +
+              workspacePath +
+              '\n' +
+              id
+            ).toLowerCase();
             if (!haystack.includes(needle)) continue;
           }
           const key = workspace !== undefined ? String(workspace.workspaceId) : '';
@@ -1146,10 +1372,27 @@ window.__ModuleLoader__.load({
       const moveActiveId =
         movePicker.flat.length === 0 ? undefined : movePicker.flat[Math.min(moveIndex, movePicker.flat.length - 1)].id;
 
+      React.useEffect(() => {
+        if (!pickerOpen) return;
+        const list = pickerListRef.current;
+        if (list === null) return;
+        const active = list.querySelector('[data-highlight="true"]');
+        if (active !== null) active.scrollIntoView({ block: 'nearest' });
+      }, [pickerOpen, activeId, query]);
+
+      React.useEffect(() => {
+        if (moveFor === undefined) return;
+        const list = moveListRef.current;
+        if (list === null) return;
+        const active = list.querySelector('[data-active="true"]');
+        if (active !== null) active.scrollIntoView({ block: 'nearest' });
+      }, [moveFor, moveActiveId, moveQuery]);
+
       function choose(id) {
         setTarget(id);
         setPickerOpen(false);
         setQuery('');
+        focusTarget();
       }
 
       function togglePicker() {
@@ -1162,6 +1405,7 @@ window.__ModuleLoader__.load({
           event.preventDefault();
           setPickerOpen(false);
           setQuery('');
+          focusTarget();
           return;
         }
         if (event.key === 'ArrowDown') {
@@ -1193,22 +1437,27 @@ window.__ModuleLoader__.load({
       function openMove(item) {
         setMoveQuery('');
         setMoveIndex(0);
+        setMenuFor(undefined);
         setMoveFor((current) => (current === item.id ? undefined : item.id));
       }
 
       function chooseMove(sessionId) {
         if (moveFor === undefined || moveItem === undefined) return;
         if (moveItem.sessionId === sessionId) return;
-        if (store.moveToSession(moveFor, sessionId)) flashMoved(moveFor);
+        const id = moveFor;
+        if (store.moveToSession(id, sessionId)) flashMoved(id);
         setMoveFor(undefined);
         setMoveQuery('');
+        focusMore(id);
       }
 
       function onMoveKeyDown(event) {
         if (event.key === 'Escape') {
           event.preventDefault();
+          const id = moveFor;
           setMoveFor(undefined);
           setMoveQuery('');
+          if (id !== undefined) focusMore(id);
           return;
         }
         if (event.key === 'ArrowDown') {
@@ -1239,6 +1488,34 @@ window.__ModuleLoader__.load({
         setDraftImages([]);
         setDraftPriority('normal');
         setImageError(undefined);
+      }
+
+      function resetInline() {
+        setInlineDraft('');
+        setInlineImages([]);
+        setInlinePriority('normal');
+        setInlineImageError(undefined);
+      }
+
+      function startInline(sessionId) {
+        resetInline();
+        setInlineFor(sessionId);
+      }
+
+      function closeInline(sessionId) {
+        resetInline();
+        setInlineFor(undefined);
+        if (typeof sessionId === 'string') focusInlineAdd(sessionId);
+      }
+
+      function submitInline(sessionId) {
+        const text = inlineDraft.trim();
+        if (text === '') return;
+        if (!store.add(sessionId, text, inlineImages, inlinePriority)) {
+          setInlineImageError('full');
+          return;
+        }
+        resetInline();
       }
 
       function imageMessage(reason) {
@@ -1282,6 +1559,7 @@ window.__ModuleLoader__.load({
       async function addImagesToEditing(files) {
         const targetId = editingId;
         if (targetId === undefined) return;
+        const token = editTokenRef.current;
         const candidates = Array.from(files === undefined || files === null ? [] : files).filter(
           (file) =>
             file !== null &&
@@ -1294,6 +1572,7 @@ window.__ModuleLoader__.load({
         let error;
         for (const file of candidates) {
           const result = await prepareImage(file);
+          if (editTokenRef.current !== token) return;
           if (result.image === undefined) {
             if (error === undefined) error = result.reason;
             continue;
@@ -1303,7 +1582,7 @@ window.__ModuleLoader__.load({
           if (error === undefined) error = outcome;
           break;
         }
-        if (error !== undefined) setEditImageError(error);
+        if (error !== undefined && editTokenRef.current === token) setEditImageError(error);
       }
 
       function openFilePicker(kind) {
@@ -1342,26 +1621,48 @@ window.__ModuleLoader__.load({
       }
 
       function startEdit(item) {
+        editTokenRef.current += 1;
+        editOriginalRef.current = {
+          id: item.id,
+          text: item.text,
+          priority: item.priority,
+          images: Array.isArray(item.images) ? item.images.map((image) => ({ ...image })) : [],
+        };
         setEditDraft(item.text);
         setEditImageError(undefined);
+        setMenuFor(undefined);
+        setMoveFor(undefined);
         setEditingId(item.id);
       }
 
-      function commitEdit() {
+      function commitEdit(focusAfter) {
         const text = editDraft.trim();
-        if (text !== '' && editingId !== undefined) store.setText(editingId, text);
+        const id = editingId;
+        editTokenRef.current += 1;
+        editOriginalRef.current = null;
+        if (text !== '' && id !== undefined) store.setText(id, text);
         setEditingId(undefined);
+        if (focusAfter === true && id !== undefined) focusMore(id);
       }
 
-      function cancelEdit() {
+      function cancelEdit(focusAfter) {
+        const id = editingId;
+        const original = editOriginalRef.current;
+        if (original !== null && id === original.id) store.restoreItem(original.id, original);
+        editTokenRef.current += 1;
+        editOriginalRef.current = null;
         setEditingId(undefined);
+        if (focusAfter === true && id !== undefined) focusMore(id);
       }
 
       async function send(item) {
         if (sending[item.id] === true) return;
         const summary = byId[item.sessionId];
         if (summary !== undefined && summary.running === true) {
-          setErrors((current) => ({ ...current, [item.id]: t('send.busy') }));
+          setErrors((current) => ({
+            ...current,
+            [item.id]: { message: t('send.busy'), busy: true, sessionId: item.sessionId },
+          }));
           return;
         }
         setSending((current) => ({ ...current, [item.id]: true }));
@@ -1399,12 +1700,20 @@ window.__ModuleLoader__.load({
               error !== undefined && error !== null && typeof error.message === 'string' && error.message !== ''
                 ? error.message
                 : t('send.failed');
-            setErrors((current) => ({ ...current, [item.id]: message }));
+            setErrors((current) => ({
+              ...current,
+              [item.id]: { message, busy: false, sessionId: item.sessionId },
+            }));
           }
         } catch (error) {
           setErrors((current) => ({
             ...current,
-            [item.id]: error !== undefined && error !== null && error.message ? String(error.message) : t('send.failed'),
+            [item.id]: {
+              message:
+                error !== undefined && error !== null && error.message ? String(error.message) : t('send.failed'),
+              busy: false,
+              sessionId: item.sessionId,
+            },
           }));
         } finally {
           setSending((current) => {
@@ -1417,17 +1726,62 @@ window.__ModuleLoader__.load({
 
       function renderRow(item) {
         const isSending = sending[item.id] === true;
-        const error = errors[item.id];
+        const errorEntry = errors[item.id];
+        const error =
+          errorEntry !== undefined && errorEntry.sessionId === item.sessionId && !item.done
+            ? errorEntry.message
+            : undefined;
         const sessionBusy = byId[item.sessionId] !== undefined && byId[item.sessionId].running === true;
         const isLong = item.text.length > 260 || item.text.split('\n').length > 4;
         const isExpanded = expanded[item.id] === true;
+        const isEditing = editingId === item.id;
+        const menuOpen = menuFor === item.id && !isEditing;
+        const actionsId = instanceId + '-actions-' + encodeURIComponent(item.id);
+        const sendLabel = isSending ? t('row.sending') : sessionBusy ? t('send.busy') : t('row.send');
         const timeLabels = { today: t('time.today'), yesterday: t('time.yesterday') };
+
+        const toggleMenu = () => {
+          setMoveFor(undefined);
+          if (menuOpen) {
+            setMenuFor(undefined);
+            focusMore(item.id);
+          } else {
+            setMenuFor(item.id);
+            focusActionTray(item.id);
+          }
+        };
+        const closeMenu = () => {
+          setMenuFor(undefined);
+          focusMore(item.id);
+        };
+
+        const textProps = {
+          className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
+          title: isLong ? (isExpanded ? t('row.collapse') : t('row.expand')) : undefined,
+          onClick: isLong
+            ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
+            : undefined,
+          onDoubleClick: () => startEdit(item),
+        };
+        if (isLong) {
+          textProps.role = 'button';
+          textProps.tabIndex = 0;
+          textProps['aria-expanded'] = isExpanded;
+          textProps.onKeyDown = (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            setExpanded((current) => ({ ...current, [item.id]: !isExpanded }));
+          };
+        }
+
         return h(
           'div',
           {
             key: item.id,
             className: 'dsh-tq-row',
             'data-done': item.done ? 'true' : 'false',
+            'data-priority': item.priority,
+            'data-menu': menuOpen ? 'true' : 'false',
             'data-dragging': dragging === item.id ? 'true' : 'false',
             'data-moved': justMoved === item.id ? 'true' : 'false',
             onDragOver: (event) => {
@@ -1459,287 +1813,436 @@ window.__ModuleLoader__.load({
             },
           },
           h(
-            'span',
-            {
-              className: 'dsh-tq-grip',
-              draggable: true,
-              title: t('row.drag'),
-              onDragStart: (event) => {
-                dragId.current = item.id;
-                setDragging(item.id);
-                event.dataTransfer.effectAllowed = 'move';
-                try {
-                  event.dataTransfer.setData('text/plain', item.id);
-                } catch {
-                  /* Some browsers refuse custom drag data; the ref is what we read. */
-                }
-              },
-              onDragEnd: () => {
-                dragId.current = undefined;
-                setDragging(undefined);
-                setDropTarget(undefined);
-              },
-            },
-            h(IconGrip),
-          ),
-          h('button', {
-            type: 'button',
-            className: 'dsh-tq-check',
-            'data-done': item.done ? 'true' : 'false',
-            'aria-label': t('row.toggle'),
-            'aria-pressed': item.done,
-            title: t('row.toggle'),
-            onClick: () => store.setDone(item.id, !item.done),
-          }, item.done ? h(IconCheck) : null),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsh-tq-sendbtn',
-              title: sessionBusy ? t('send.busy') : t('row.send'),
-              'aria-label': sessionBusy ? t('send.busy') : t('row.send'),
-              disabled: item.done || isSending,
-              onClick: () => {
-                void send(item);
-              },
-            },
-            h(IconSend),
-          ),
-          h(
             'div',
-            { className: 'dsh-tq-main' },
+            { className: 'dsh-tq-row-main' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-tq-check',
+                'data-done': item.done ? 'true' : 'false',
+                'aria-label': t('row.toggle'),
+                'aria-pressed': item.done,
+                title: t('row.toggle'),
+                onClick: () => store.setDone(item.id, !item.done),
+              },
+              item.done ? h(IconCheck) : null,
+            ),
             h(
               'div',
-              { className: 'dsh-tq-textline' },
+              { className: 'dsh-tq-main' },
               h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'dsh-tq-pri',
-                  'data-priority': item.priority,
-                  title: t('priority.cycle', { level: t(priorityLabelKey(item.priority)) }),
-                  'aria-label': t('priority.cycle', { level: t(priorityLabelKey(item.priority)) }),
-                  onClick: () => store.setPriority(item.id, nextPriority(item.priority)),
-                },
-                h(IconFlag),
+                'div',
+                { className: 'dsh-tq-textline' },
+                isEditing
+                  ? h('textarea', {
+                      ref: editRef,
+                      className: 'dsh-tq-edit',
+                      value: editDraft,
+                      rows: Math.min(6, Math.max(2, Math.ceil(editDraft.length / 38))),
+                      placeholder: t('inline.placeholder'),
+                      'aria-label': t('row.edit'),
+                      onChange: (event) => setEditDraft(event.target.value),
+                      onKeyDown: (event) => {
+                        if (event.key === 'Escape') {
+                          event.preventDefault();
+                          cancelEdit(true);
+                          return;
+                        }
+                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                          event.preventDefault();
+                          commitEdit(true);
+                        }
+                      },
+                      onPaste: (event) => onPasteImages(event, 'edit'),
+                      onBlur: (event) => {
+                        const row = event.currentTarget.closest('.dsh-tq-row');
+                        if (row !== null && event.relatedTarget instanceof Node && row.contains(event.relatedTarget)) return;
+                        commitEdit(false);
+                      },
+                    })
+                  : h('div', textProps, item.text),
               ),
-              editingId === item.id
-                ? h('textarea', {
-                    ref: editRef,
-                    className: 'dsh-tq-edit',
-                    value: editDraft,
-                    rows: Math.min(6, Math.max(2, Math.ceil(editDraft.length / 38))),
-                    placeholder: t('inline.placeholder'),
-                    'aria-label': t('row.edit'),
-                    onChange: (event) => setEditDraft(event.target.value),
-                    onKeyDown: (event) => {
-                      if (event.key === 'Escape') {
-                        event.preventDefault();
-                        cancelEdit();
-                        return;
-                      }
-                      if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                        event.preventDefault();
-                        commitEdit();
-                      }
-                    },
-                    onPaste: (event) => onPasteImages(event, 'edit'),
-                    onBlur: () => commitEdit(),
-                  })
-                : h(
+              moveFor === item.id && !isEditing
+                ? h(
                     'div',
-                    {
-                      className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
-                      title: isLong && !isExpanded ? t('row.expand') : undefined,
-                      onClick: isLong
-                        ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
-                        : undefined,
-                      onDoubleClick: () => startEdit(item),
-                    },
-                    item.text,
-                  ),
-            ),
-            moveFor === item.id && editingId !== item.id
-              ? h(
-                  'div',
-                  { className: 'dsh-tq-move' },
-                  h(
-                    'div',
-                    { className: 'dsh-tq-move-search' },
-                    h(IconSearch),
-                    h('input', {
-                      ref: moveRef,
-                      className: 'dsh-tq-search',
-                      value: moveQuery,
-                      placeholder: t('move.placeholder'),
-                      'aria-label': t('move.placeholder'),
-                      onChange: (event) => setMoveQuery(event.target.value),
-                      onKeyDown: onMoveKeyDown,
-                    }),
-                  ),
-                  movePicker.flat.length === 0
-                    ? h('div', { className: 'dsh-tq-picker-empty' }, t('move.empty'))
-                    : h(
-                        'div',
-                        { className: 'dsh-tq-move-list' },
-                        movePicker.groups.map((group) =>
-                          h(
-                            'div',
-                            { key: group.key === '' ? 'other' : group.key, className: 'dsh-tq-picker-group' },
-                            h('div', { className: 'dsh-tq-picker-group-title' }, group.title),
-                            group.items.map((entry) =>
-                              h(
-                                'button',
-                                {
-                                  key: entry.id,
-                                  type: 'button',
-                                  className: 'dsh-tq-move-row',
-                                  'data-current': entry.id === item.sessionId ? 'true' : 'false',
-                                  'data-active': entry.id === moveActiveId ? 'true' : 'false',
-                                  disabled: entry.id === item.sessionId,
-                                  title: entry.title,
-                                  onClick: () => chooseMove(entry.id),
-                                },
-                                h('span', { className: 'dsh-tq-picker-row-title' }, entry.title),
-                                entry.running ? h('span', { className: 'dsh-tq-dot' }) : null,
+                    { className: 'dsh-tq-move' },
+                    h(
+                      'div',
+                      { className: 'dsh-tq-move-search' },
+                      h(IconSearch),
+                      h('input', {
+                        ref: moveRef,
+                        className: 'dsh-tq-search',
+                        value: moveQuery,
+                        placeholder: t('move.placeholder'),
+                        'aria-label': t('move.placeholder'),
+                        role: 'combobox',
+                        'aria-expanded': true,
+                        'aria-autocomplete': 'list',
+                        'aria-controls': moveListId,
+                        'aria-activedescendant':
+                          moveActiveId === undefined ? undefined : moveOptionId(moveActiveId),
+                        onChange: (event) => setMoveQuery(event.target.value),
+                        onKeyDown: onMoveKeyDown,
+                      }),
+                    ),
+                    movePicker.flat.length === 0
+                      ? h('div', { className: 'dsh-tq-picker-empty' }, t('move.empty'))
+                      : h(
+                          'div',
+                          {
+                            className: 'dsh-tq-move-list',
+                            id: moveListId,
+                            role: 'listbox',
+                            'aria-label': t('move.placeholder'),
+                            ref: moveListRef,
+                          },
+                          movePicker.groups.map((group) =>
+                            h(
+                              'div',
+                              {
+                                key: group.key === '' ? 'other' : group.key,
+                                className: 'dsh-tq-picker-group',
+                                role: 'group',
+                                'aria-label': group.title,
+                              },
+                              h('div', { className: 'dsh-tq-picker-group-title' }, group.title),
+                              group.items.map((entry) =>
+                                h(
+                                  'button',
+                                  {
+                                    key: entry.id,
+                                    type: 'button',
+                                    className: 'dsh-tq-move-row',
+                                    id: moveOptionId(entry.id),
+                                    role: 'option',
+                                    tabIndex: -1,
+                                    'aria-selected': entry.id === moveActiveId,
+                                    'data-current': entry.id === item.sessionId ? 'true' : 'false',
+                                    'data-active': entry.id === moveActiveId ? 'true' : 'false',
+                                    disabled: entry.id === item.sessionId,
+                                    title: entry.title,
+                                    onClick: () => chooseMove(entry.id),
+                                  },
+                                  h('span', { className: 'dsh-tq-picker-row-title' }, entry.title),
+                                  entry.id === item.sessionId
+                                    ? h('span', { className: 'dsh-tq-current-tag' }, t('session.current'))
+                                    : null,
+                                  entry.running
+                                    ? h('span', { className: 'dsh-tq-dot', title: t('session.busy'), 'aria-label': t('session.busy') })
+                                    : null,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                )
-              : null,
-            editingId === item.id
-              ? h(
-                  'div',
-                  { className: 'dsh-tq-editbar', onMouseDown: (event) => event.preventDefault() },
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'dsh-tq-attach',
-                      title: t('composer.attach'),
-                      'aria-label': t('composer.attach'),
-                      onClick: () => openFilePicker('edit'),
-                    },
-                    h(IconImage),
-                  ),
-                  h(
-                    'div',
-                    { className: 'dsh-tq-pri-seg' },
-                    ['high', 'normal', 'low'].map((level) =>
+                    h('div', { className: 'dsh-tq-picker-hint' }, t('picker.hint')),
+                  )
+                : null,
+              isEditing
+                ? h(
+                    React.Fragment,
+                    null,
+                    h(
+                      'div',
+                      { className: 'dsh-tq-editbar', onMouseDown: (event) => event.preventDefault() },
                       h(
                         'button',
                         {
-                          key: level,
                           type: 'button',
-                          className: 'dsh-tq-pri-opt',
-                          'data-priority': level,
-                          'data-active': item.priority === level ? 'true' : 'false',
-                          title: t(priorityLabelKey(level)),
-                          onClick: () => store.setPriority(item.id, level),
+                          className: 'dsh-tq-attach',
+                          title: t('composer.attach'),
+                          'aria-label': t('composer.attach'),
+                          onClick: () => openFilePicker('edit'),
                         },
-                        t(priorityLabelKey(level)),
+                        h(IconImage),
+                        h('span', null, t('attach.label')),
+                      ),
+                      h(
+                        'div',
+                        { className: 'dsh-tq-pri-seg', role: 'group', 'aria-label': t('priority.set') },
+                        ['high', 'normal', 'low'].map((level) =>
+                          h(
+                            'button',
+                            {
+                              key: level,
+                              type: 'button',
+                              className: 'dsh-tq-pri-opt',
+                              'data-priority': level,
+                              'data-active': item.priority === level ? 'true' : 'false',
+                              'aria-pressed': item.priority === level,
+                              title: t(priorityLabelKey(level)),
+                              onClick: () => store.setPriority(item.id, level),
+                            },
+                            t(priorityLabelKey(level)),
+                          ),
+                        ),
+                      ),
+                      h('span', { className: 'dsh-tq-spacer' }),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'dsh-tq-edit-cancel',
+                          onClick: () => cancelEdit(true),
+                        },
+                        t('edit.cancel'),
+                      ),
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'dsh-tq-edit-save',
+                          disabled: editDraft.trim() === '',
+                          onClick: () => commitEdit(true),
+                        },
+                        t('edit.save'),
                       ),
                     ),
-                  ),
-                  h('span', { className: 'dsh-tq-edit-hint' }, t('edit.hint')),
-                )
-              : null,
-            editingId === item.id && editImageError !== undefined
-              ? h('div', { className: 'dsh-tq-inline-hint is-error' }, imageMessage(editImageError))
-              : null,
-            item.images !== undefined && item.images.length > 0
-              ? h(ImageStrip, {
-                  images: item.images,
-                  onRemove: (imageId) => store.removeImage(item.id, imageId),
-                  t,
-                })
-              : null,
-            h(
-              'div',
-              { className: 'dsh-tq-meta' },
-              h(
-                'span',
-                { title: formatFullTime(item.createdAt) },
-                t('meta.created', { time: formatShortTime(item.createdAt, timeLabels) }),
-              ),
-              item.done && typeof item.doneAt === 'number' ? h('span', { className: 'dsh-tq-meta-sep' }, '·') : null,
-              item.done && typeof item.doneAt === 'number'
-                ? h(
-                    'span',
-                    { title: formatFullTime(item.doneAt) },
-                    t('meta.done', { time: formatShortTime(item.doneAt, timeLabels) }),
+                    h('div', { className: 'dsh-tq-edit-hint' }, t('edit.hint')),
                   )
                 : null,
-            ),
-            isSending ? h('div', { className: 'dsh-tq-note' }, t('row.sending')) : null,
-            error !== undefined ? h('div', { className: 'dsh-tq-note is-error' }, error) : null,
-          ),
-          editingId === item.id
-            ? null
-            : h(
+              isEditing && editImageError !== undefined
+                ? h('div', { className: 'dsh-tq-inline-hint is-error' }, imageMessage(editImageError))
+                : null,
+              item.images !== undefined && item.images.length > 0
+                ? h(ImageStrip, {
+                    images: item.images,
+                    onRemove: (imageId) => store.removeImage(item.id, imageId),
+                    t,
+                  })
+                : null,
+              h(
                 'div',
-                { className: 'dsh-tq-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-tq-icon',
-                  title: t('row.up'),
-                  'aria-label': t('row.up'),
-                  onClick: () => store.moveWithinGroup(item.id, -1),
-                }, h(IconUp)),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-tq-icon',
-                  title: t('row.down'),
-                  'aria-label': t('row.down'),
-                  onClick: () => store.moveWithinGroup(item.id, 1),
-                }, h(IconDown)),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-tq-icon',
-                  title: t('row.move'),
-                  'aria-label': t('row.move'),
-                  onClick: () => openMove(item),
-                }, h(IconMove)),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-tq-icon',
-                  title: t('row.edit'),
-                  'aria-label': t('row.edit'),
-                  onClick: () => startEdit(item),
-                }, h(IconPencil)),
-                h('button', {
-                  type: 'button',
-                  className: 'dsh-tq-icon',
-                  title: t('row.remove'),
-                  'aria-label': t('row.remove'),
-                  onClick: () => store.remove(item.id),
-                }, h(IconClose)),
+                { className: 'dsh-tq-meta' },
+                h(
+                  'span',
+                  {
+                    className: 'dsh-tq-grip',
+                    draggable: true,
+                    title: t('row.drag'),
+                    'aria-label': t('row.drag'),
+                    onDragStart: (event) => {
+                      dragId.current = item.id;
+                      setDragging(item.id);
+                      event.dataTransfer.effectAllowed = 'move';
+                      try {
+                        event.dataTransfer.setData('text/plain', item.id);
+                      } catch {
+                        /* Some browsers refuse custom drag data; the ref is what we read. */
+                      }
+                    },
+                    onDragEnd: () => {
+                      dragId.current = undefined;
+                      setDragging(undefined);
+                      setDropTarget(undefined);
+                    },
+                  },
+                  h(IconGrip),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-pri',
+                    'data-priority': item.priority,
+                    title: t('priority.cycle', { level: t(priorityLabelKey(item.priority)) }),
+                    'aria-label': t('priority.cycle', { level: t(priorityLabelKey(item.priority)) }),
+                    onClick: () => store.setPriority(item.id, nextPriority(item.priority)),
+                  },
+                  h(IconFlag),
+                  h('span', null, t(priorityLabelKey(item.priority))),
+                ),
+                h(
+                  'span',
+                  { className: 'dsh-tq-meta-time', title: formatFullTime(item.createdAt) },
+                  t('meta.created', { time: formatShortTime(item.createdAt, timeLabels) }),
+                ),
+                item.done && typeof item.doneAt === 'number' ? h('span', { className: 'dsh-tq-meta-sep' }, '·') : null,
+                item.done && typeof item.doneAt === 'number'
+                  ? h(
+                      'span',
+                      { className: 'dsh-tq-meta-time', title: formatFullTime(item.doneAt) },
+                      t('meta.done', { time: formatShortTime(item.doneAt, timeLabels) }),
+                    )
+                  : null,
+                isEditing
+                  ? null
+                  : h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'dsh-tq-more',
+                        ref: (node) => {
+                          if (node === null) moreButtonRefs.current.delete(item.id);
+                          else moreButtonRefs.current.set(item.id, node);
+                        },
+                        'aria-label': t('row.more'),
+                        'aria-expanded': menuOpen,
+                        'aria-controls': menuOpen ? actionsId : undefined,
+                        title: t('row.more'),
+                        onClick: toggleMenu,
+                        onKeyDown: (event) => {
+                          if (event.key !== 'Escape' || !menuOpen) return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          closeMenu();
+                        },
+                      },
+                      h(IconMore),
+                    ),
               ),
+              isSending
+                ? h('div', { className: 'dsh-tq-note', role: 'status' }, h('span', { className: 'dsh-tq-spinner' }), t('row.sending'))
+                : null,
+              error !== undefined
+                ? h('div', { className: 'dsh-tq-note is-error', role: 'alert' }, h(IconAlert), h('span', null, error))
+                : null,
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-tq-sendbtn',
+                title: sendLabel,
+                'aria-label': sendLabel,
+                'aria-busy': isSending,
+                'aria-disabled': sessionBusy || isSending ? true : undefined,
+                disabled: item.done || isSending,
+                onClick: () => {
+                  void send(item);
+                },
+              },
+              isSending ? h('span', { className: 'dsh-tq-spinner' }) : h(IconSend),
+            ),
+          ),
+          menuOpen
+            ? h(
+                'div',
+                {
+                  className: 'dsh-tq-actions',
+                  id: actionsId,
+                  role: 'group',
+                  'aria-label': t('row.more'),
+                  ref: (node) => {
+                    if (node === null) actionTrayRefs.current.delete(item.id);
+                    else actionTrayRefs.current.set(item.id, node);
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key !== 'Escape') return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeMenu();
+                  },
+                },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-act',
+                    title: t('row.edit'),
+                    onClick: () => startEdit(item),
+                  },
+                  h(IconPencil),
+                  t('action.edit'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-act',
+                    title: t('row.move'),
+                    onClick: () => openMove(item),
+                  },
+                  h(IconMove),
+                  t('action.move'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-act',
+                    title: t('row.up'),
+                    'aria-label': t('row.up'),
+                    onClick: () => store.moveWithinGroup(item.id, -1),
+                  },
+                  h(IconUp),
+                  t('row.up'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-act',
+                    title: t('row.down'),
+                    'aria-label': t('row.down'),
+                    onClick: () => store.moveWithinGroup(item.id, 1),
+                  },
+                  h(IconDown),
+                  t('row.down'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-act is-danger',
+                    title: t('row.remove'),
+                    onClick: () => {
+                      setMenuFor(undefined);
+                      store.remove(item.id);
+                      focusFirstRowControl();
+                    },
+                  },
+                  h(IconClose),
+                  t('action.delete'),
+                ),
+              )
+            : null,
         );
       }
 
       return h(
         'div',
-        { className: 'dsh-tq' },
+        { className: 'dsh-tq', ref: panelRef },
         h(
           'div',
           { className: 'dsh-tq-head' },
-          h('span', { className: 'dsh-tq-title' }, h('span', { className: 'dsh-tq-title-icon' }, h(IconQueue)), t('title')),
-          h('span', { className: 'dsh-tq-count' }, openCount > 0 ? t('count', { count: openCount }) : t('empty')),
-          h('span', { className: 'dsh-tq-spacer' }),
-          doneCount > 0
-            ? h('button', { type: 'button', className: 'dsh-tq-link', onClick: () => store.clearDone() }, t('clearDone'))
-            : null,
+          h('span', { className: 'dsh-tq-brand' }, h(IconQueue, { size: 17 })),
+          h(
+            'div',
+            { className: 'dsh-tq-heading' },
+            h('div', { className: 'dsh-tq-title' }, t('title')),
+            h('div', { className: 'dsh-tq-count' }, summaryText),
+          ),
+          h(
+            'div',
+            { className: 'dsh-tq-head-actions' },
+            doneCount > 0
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dsh-tq-link',
+                    onClick: () => {
+                      store.clearDone();
+                      focusFirstRowControl();
+                    },
+                  },
+                  t('clearDone'),
+                )
+              : null,
+          ),
         ),
         state.writeError === true ? h('div', { className: 'dsh-tq-warn' }, t('storage.full')) : null,
         groups.length === 0
           ? h(
               'div',
               { className: 'dsh-tq-empty' },
+              h('div', { className: 'dsh-tq-empty-art' }, h(IconQueue, { size: 26 })),
               h('div', { className: 'dsh-tq-empty-title' }, t('empty.title')),
               h('div', { className: 'dsh-tq-empty-body' }, t('empty.body')),
+              h('div', { className: 'dsh-tq-empty-hint' }, t('empty.hint')),
             )
           : h(
               'div',
@@ -1788,47 +2291,59 @@ window.__ModuleLoader__.load({
                     { className: 'dsh-tq-workspace-head' },
                     h('span', { className: 'dsh-tq-workspace-icon' }, h(IconFolder)),
                     h(
-                      'span',
-                      {
-                        className: 'dsh-tq-workspace-title',
-                        title: workspaceGroup.path !== '' ? workspaceGroup.path : workspaceGroup.title,
-                      },
-                      workspaceGroup.title,
+                      'div',
+                      { className: 'dsh-tq-workspace-info' },
+                      h(
+                        'span',
+                        {
+                          className: 'dsh-tq-workspace-title',
+                          title: workspaceGroup.path !== '' ? workspaceGroup.path : workspaceGroup.title,
+                        },
+                        workspaceGroup.title,
+                      ),
+                      workspaceGroup.path !== ''
+                        ? h(
+                            'span',
+                            { className: 'dsh-tq-workspace-path', title: workspaceGroup.path },
+                            workspaceGroup.path,
+                          )
+                        : null,
                     ),
-                    workspaceGroup.path !== ''
-                      ? h('span', { className: 'dsh-tq-workspace-sep' }, '·')
-                      : null,
-                    workspaceGroup.path !== ''
-                      ? h(
-                          'span',
-                          { className: 'dsh-tq-workspace-path', title: workspaceGroup.path },
-                          workspaceGroup.path,
-                        )
-                      : null,
-                    h('span', { className: 'dsh-tq-workspace-count' }, String(workspaceOpen)),
-                    foldedCount > 0
-                      ? h(
-                          'button',
-                          {
-                            type: 'button',
-                            className: 'dsh-tq-link',
-                            onClick: () =>
-                              setExpandedWorkspaces((current) => ({ ...current, [workspaceGroup.key]: true })),
-                          },
-                          t('fold.show', { count: foldedCount }),
-                        )
-                      : expanded && allItems.length > FOLD_LIMIT && allItems.some((item) => item.done)
+                    h(
+                      'div',
+                      { className: 'dsh-tq-workspace-side' },
+                      h(
+                        'span',
+                        {
+                          className: 'dsh-tq-workspace-count',
+                          title: t('count', { count: workspaceOpen }),
+                        },
+                        String(workspaceOpen),
+                      ),
+                      foldedCount > 0
                         ? h(
                             'button',
                             {
                               type: 'button',
                               className: 'dsh-tq-link',
                               onClick: () =>
-                                setExpandedWorkspaces((current) => ({ ...current, [workspaceGroup.key]: false })),
+                                setExpandedWorkspaces((current) => ({ ...current, [workspaceGroup.key]: true })),
                             },
-                            t('fold.hide'),
+                            t('fold.show', { count: foldedCount }),
                           )
-                        : null,
+                        : expanded && allItems.length > FOLD_LIMIT && allItems.some((item) => item.done)
+                          ? h(
+                              'button',
+                              {
+                                type: 'button',
+                                className: 'dsh-tq-link',
+                                onClick: () =>
+                                  setExpandedWorkspaces((current) => ({ ...current, [workspaceGroup.key]: false })),
+                              },
+                              t('fold.hide'),
+                            )
+                          : null,
+                    ),
                   ),
                   h(
                     'div',
@@ -1876,7 +2391,12 @@ window.__ModuleLoader__.load({
                           h('span', { className: 'dsh-tq-group-title', title: sessionTitle }, sessionTitle),
                           h('span', { className: 'dsh-tq-group-count' }, String(groupOpen)),
                           summary !== undefined && summary.running
-                            ? h('span', { className: 'dsh-tq-busy' }, t('session.busy'))
+                            ? h(
+                                'span',
+                                { className: 'dsh-tq-running' },
+                                h('span', { className: 'dsh-tq-running-dot' }),
+                                t('session.busy'),
+                              )
                             : null,
                           h(
                             'button',
@@ -1885,7 +2405,10 @@ window.__ModuleLoader__.load({
                               className: 'dsh-tq-hide',
                               title: t('session.hide'),
                               'aria-label': t('session.hide'),
-                              onClick: () => store.hideSession(group.sessionId),
+                              onClick: () => {
+                                store.hideSession(group.sessionId);
+                                focusFirstRowControl();
+                              },
                             },
                             h(IconEyeOff),
                           ),
@@ -1910,27 +2433,14 @@ window.__ModuleLoader__.load({
                                 onKeyDown: (event) => {
                                   if (event.key === 'Escape') {
                                     event.preventDefault();
-                                    setInlineFor(undefined);
-                                    setInlineDraft('');
-                                    setInlineImages([]);
-                                    setInlinePriority('normal');
-                                    setInlineImageError(undefined);
+                                    closeInline(group.sessionId);
                                     return;
                                   }
                                   if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
                                     return;
                                   }
                                   event.preventDefault();
-                                  const text = inlineDraft.trim();
-                                  if (text === '') return;
-                                  if (!store.add(group.sessionId, text, inlineImages, inlinePriority)) {
-                                    setInlineImageError('full');
-                                    return;
-                                  }
-                                  setInlineDraft('');
-                                  setInlineImages([]);
-                                  setInlinePriority('normal');
-                                  setInlineImageError(undefined);
+                                  submitInline(group.sessionId);
                                 },
                               }),
                               h(ImageStrip, {
@@ -1958,6 +2468,7 @@ window.__ModuleLoader__.load({
                                     onClick: () => setInlinePriority((current) => nextPriority(current)),
                                   },
                                   h(IconFlag),
+                                  h('span', null, t(priorityLabelKey(inlinePriority))),
                                 ),
                                 h(
                                   'button',
@@ -1969,25 +2480,47 @@ window.__ModuleLoader__.load({
                                     onClick: () => openFilePicker('inline'),
                                   },
                                   h(IconImage),
+                                  h('span', null, t('attach.label')),
                                 ),
-                                h('div', { className: 'dsh-tq-inline-hint' }, t('inline.hint')),
+                                h('span', { className: 'dsh-tq-spacer' }),
+                                h(
+                                  'button',
+                                  {
+                                    type: 'button',
+                                    className: 'dsh-tq-inline-close',
+                                    title: t('inline.cancel'),
+                                    'aria-label': t('inline.cancel'),
+                                    onClick: () => closeInline(group.sessionId),
+                                  },
+                                  h(IconClose),
+                                ),
+                                h(
+                                  'button',
+                                  {
+                                    type: 'button',
+                                    className: 'dsh-tq-add is-sm',
+                                    disabled: inlineDraft.trim() === '',
+                                    onClick: () => submitInline(group.sessionId),
+                                  },
+                                  t('inline.submit'),
+                                ),
                               ),
+                              h('div', { className: 'dsh-tq-inline-hint' }, t('inline.hint')),
                             )
                           : h(
                               'button',
                               {
                                 type: 'button',
                                 className: 'dsh-tq-addtodo',
-                                title: t('inline.add') + ' · ' + sessionTitle,
-                                onClick: () => {
-                                  setInlineDraft('');
-                                  setInlineImages([]);
-                                  setInlinePriority('normal');
-                                  setInlineImageError(undefined);
-                                  setInlineFor(group.sessionId);
+                                ref: (node) => {
+                                  if (node === null) inlineAddRefs.current.delete(group.sessionId);
+                                  else inlineAddRefs.current.set(group.sessionId, node);
                                 },
+                                title: t('inline.add') + ' · ' + sessionTitle,
+                                onClick: () => startInline(group.sessionId),
                               },
-                              '+ ' + t('inline.add'),
+                              h(IconPlus),
+                              h('span', null, t('inline.add')),
                             ),
                       );
                     }),
@@ -2007,7 +2540,10 @@ window.__ModuleLoader__.load({
                           type: 'button',
                           className: 'dsh-tq-link',
                           title: entry.sessionId,
-                          onClick: () => store.showSession(entry.sessionId),
+                          onClick: () => {
+                            store.showSession(entry.sessionId);
+                            focusInlineAdd(entry.sessionId);
+                          },
                         },
                         entry.title,
                       ),
@@ -2037,6 +2573,11 @@ window.__ModuleLoader__.load({
                     value: query,
                     placeholder: t('picker.placeholder'),
                     'aria-label': t('picker.placeholder'),
+                    role: 'combobox',
+                    'aria-expanded': true,
+                    'aria-autocomplete': 'list',
+                    'aria-controls': targetListId,
+                    'aria-activedescendant': activeId === undefined ? undefined : targetOptionId(activeId),
                     onChange: (event) => setQuery(event.target.value),
                     onKeyDown: onSearchKeyDown,
                   }),
@@ -2045,11 +2586,22 @@ window.__ModuleLoader__.load({
                   ? h('div', { className: 'dsh-tq-picker-empty' }, t('picker.empty'))
                   : h(
                       'div',
-                      { className: 'dsh-tq-picker-list' },
+                      {
+                        className: 'dsh-tq-picker-list',
+                        id: targetListId,
+                        role: 'listbox',
+                        'aria-label': t('picker.placeholder'),
+                        ref: pickerListRef,
+                      },
                       pickerGroups.map((group) =>
                         h(
                           'div',
-                          { key: group.key === '' ? 'other' : group.key, className: 'dsh-tq-picker-group' },
+                          {
+                            key: group.key === '' ? 'other' : group.key,
+                            className: 'dsh-tq-picker-group',
+                            role: 'group',
+                            'aria-label': group.title,
+                          },
                           h('div', { className: 'dsh-tq-picker-group-title' }, group.title),
                           group.items.map((item) =>
                             h(
@@ -2058,6 +2610,10 @@ window.__ModuleLoader__.load({
                                 key: item.id,
                                 type: 'button',
                                 className: 'dsh-tq-picker-row',
+                                id: targetOptionId(item.id),
+                                role: 'option',
+                                tabIndex: -1,
+                                'aria-selected': item.id === selected,
                                 'data-selected': item.id === selected ? 'true' : 'false',
                                 'data-highlight': item.id === activeId ? 'true' : 'false',
                                 title: group.title + ' / ' + item.title,
@@ -2065,15 +2621,18 @@ window.__ModuleLoader__.load({
                               },
                               h('span', { className: 'dsh-tq-picker-row-title' }, item.title),
                               item.id === sessionId
-                                ? h('span', { className: 'dsh-tq-busy' }, t('session.current'))
+                                ? h('span', { className: 'dsh-tq-current-tag' }, t('session.current'))
                                 : null,
-                              item.running ? h('span', { className: 'dsh-tq-dot' }) : null,
+                              item.running
+                                ? h('span', { className: 'dsh-tq-dot', title: t('session.busy'), 'aria-label': t('session.busy') })
+                                : null,
                               item.id === selected ? h(IconCheck) : null,
                             ),
                           ),
                         ),
                       ),
                     ),
+                h('div', { className: 'dsh-tq-picker-hint' }, t('picker.hint')),
               )
             : null,
           h('textarea', {
@@ -2100,6 +2659,33 @@ window.__ModuleLoader__.load({
             : null,
           h(
             'div',
+            { className: 'dsh-tq-target-row' },
+            h('span', { className: 'dsh-tq-target-label' }, t('composer.target')),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-tq-target',
+                ref: targetRef,
+                title:
+                  t('composer.target') +
+                  ' · ' +
+                  (selectedWorkspace !== undefined ? selectedWorkspace.title + ' / ' : '') +
+                  selectedTitle,
+                'aria-label': t('composer.target') + ': ' + selectedTitle,
+                'aria-expanded': pickerOpen,
+                onClick: togglePicker,
+              },
+              selectedWorkspace !== undefined
+                ? h('span', { className: 'dsh-tq-target-ws' }, selectedWorkspace.title)
+                : null,
+              selectedWorkspace !== undefined ? h('span', { className: 'dsh-tq-target-sep' }, '·') : null,
+              h('span', { className: 'dsh-tq-target-title' }, selectedTitle),
+              h('span', { className: 'dsh-tq-chevron' }, h(IconChevron)),
+            ),
+          ),
+          h(
+            'div',
             { className: 'dsh-tq-foot' },
             h(
               'button',
@@ -2112,6 +2698,7 @@ window.__ModuleLoader__.load({
                 onClick: () => setDraftPriority((current) => nextPriority(current)),
               },
               h(IconFlag),
+              h('span', null, t(priorityLabelKey(draftPriority))),
             ),
             h(
               'button',
@@ -2123,28 +2710,9 @@ window.__ModuleLoader__.load({
                 onClick: () => openFilePicker('composer'),
               },
               h(IconImage),
+              h('span', null, t('attach.label')),
             ),
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'dsh-tq-target',
-                title:
-                  t('composer.target') +
-                  ' · ' +
-                  (selectedWorkspace !== undefined ? selectedWorkspace.title + ' / ' : '') +
-                  selectedTitle,
-                'aria-label': t('composer.target'),
-                'aria-expanded': pickerOpen,
-                onClick: togglePicker,
-              },
-              selectedWorkspace !== undefined
-                ? h('span', { className: 'dsh-tq-target-ws' }, selectedWorkspace.title)
-                : null,
-              selectedWorkspace !== undefined ? h('span', { className: 'dsh-tq-target-sep' }, '·') : null,
-              h('span', { className: 'dsh-tq-target-title' }, selectedTitle),
-              h('span', { className: 'dsh-tq-chevron' }, h(IconChevron)),
-            ),
+            h('span', { className: 'dsh-tq-spacer' }),
             h('button', {
               type: 'button',
               className: 'dsh-tq-add',
@@ -2161,8 +2729,9 @@ window.__ModuleLoader__.load({
             onChange: onFileInput,
           }),
           selectedSummary !== undefined && selectedSummary.running
-            ? h('div', { className: 'dsh-tq-hint' }, t('session.busy') + ' · ' + t('composer.hint'))
-            : h('div', { className: 'dsh-tq-hint' }, t('composer.hint')),
+            ? h('div', { className: 'dsh-tq-hint is-warn' }, t('composer.busy'))
+            : null,
+          h('div', { className: 'dsh-tq-hint' }, t('composer.hint')),
         ),
       );
     }
@@ -2197,7 +2766,7 @@ window.__ModuleLoader__.load({
                 id: 'queue',
                 order: 30,
                 title: () => t('title'),
-                description: () => t('composer.hint'),
+                description: () => t('guide.description'),
                 icon: IconQueue,
               },
             ],

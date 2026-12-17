@@ -133,9 +133,21 @@ assert.equal(dictionaries[0].ns, 'todoQueue');
 assert.equal(dictionaries[0].dicts.zh.title, '待办队列');
 assert.equal(dictionaries[0].dicts.en.title, 'Task queue');
 assert.equal(
-  Object.keys(dictionaries[0].dicts.en).length,
-  Object.keys(dictionaries[0].dicts.zh).length,
+  Object.keys(dictionaries[0].dicts.en).sort().join('\n'),
+  Object.keys(dictionaries[0].dicts.zh).sort().join('\n'),
   'zh and en dictionaries carry the same keys',
+);
+assert.equal(dictionaries[0].dicts.zh['guide.description'], '收集要交给 AI 的任务，按工作区和会话整理；发送后由对应会话执行。');
+assert.equal(dictionaries[0].dicts.en['row.more'], 'More actions');
+
+assert.ok(styles[0].includes(':focus-visible'), 'interactive controls expose keyboard focus styles');
+assert.ok(styles[0].includes('prefers-reduced-motion'), 'motion respects the reduced-motion preference');
+assert.ok(styles[0].includes('@container'), 'narrow sidebars receive a compact layout');
+assert.ok(styles[0].includes('.dsh-tq-actions'), 'secondary row actions are styled as an expandable tray');
+assert.equal(
+  /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(styles[0]),
+  false,
+  'panel styles use only host theme tokens, never literal colors',
 );
 
 assert.equal(tabDefinitions.length, 1, 'one sidebar tab type registered');
