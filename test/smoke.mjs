@@ -157,6 +157,17 @@ assert.ok(
     styles[0].includes('background:var(--tq-blue); color:#ffffff;'),
   'current-session badge uses a fixed blue background with white text',
 );
+const runningBadgeRule = styles[0].match(/\.dsh-tq-running \{[^}]*\}/)?.[0] ?? '';
+assert.ok(runningBadgeRule.includes('var(--dsw-alias-state-success-primary)'), 'running badge uses the green success token');
+assert.equal(
+  runningBadgeRule.includes('var(--dsw-alias-brand-primary)'),
+  false,
+  'running badge is not tied to the brand color',
+);
+assert.ok(
+  /\.dsh-tq-dot \{[^}]*background:var\(--dsw-alias-state-success-primary\)/.test(styles[0]),
+  'selector running dot matches the green running badge',
+);
 
 assert.equal(tabDefinitions.length, 1, 'one sidebar tab type registered');
 const tab = tabDefinitions[0];
