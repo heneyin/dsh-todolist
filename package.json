@@ -1,0 +1,65 @@
+{
+  "name": "dsh-plugin-todo-queue",
+  "version": "1.0.0",
+  "description": "Sidebar task queue for DeepSeek Harness: capture task prompts and images by workspace and session, then send them to a session when you choose.",
+  "license": "MIT",
+  "author": "heneyin",
+  "type": "module",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "todo",
+    "task-queue",
+    "sidebar"
+  ],
+  "homepage": "https://github.com/heneyin/dsh-todolist#readme",
+  "bugs": {
+    "url": "https://github.com/heneyin/dsh-todolist/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heneyin/dsh-todolist.git"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/component.mjs && node test/package.mjs",
+    "check": "node --check index.js && node --check client.js && node --check test/smoke.mjs && node --check test/component.mjs && node --check test/package.mjs",
+    "prepack": "npm test"
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: todo-queue
+      name: 'dsh-plugin-todo-queue'

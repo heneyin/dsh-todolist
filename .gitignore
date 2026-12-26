@@ -6,5 +6,6 @@ node_modules/
 
 # Logs and OS files
 *.log
+*.tgz
 .DS_Store
 Thumbs.db

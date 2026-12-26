@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../todo-queue/client.js', import.meta.url), 'utf8');
+const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 
 const storage = new Map();
 const styles = [];
@@ -46,7 +47,7 @@ const document = {
 
 vm.runInNewContext(source, { window, document, Intl, console });
 
-assert.equal(captured.id, '@local/todo-queue', 'module id is the package name');
+assert.equal(captured.id, packageJson.name, 'module id is the package name');
 assert.equal(typeof captured.factory, 'function', 'factory is exported');
 
 const React = {
@@ -171,7 +172,7 @@ assert.ok(
 
 assert.equal(tabDefinitions.length, 1, 'one sidebar tab type registered');
 const tab = tabDefinitions[0];
-assert.equal(tab.id, '@local/todo-queue');
+assert.equal(tab.id, packageJson.name);
 assert.equal(tab.kind, 'todo-queue');
 assert.equal(typeof tab.title, 'function');
 assert.equal(tab.guide.length, 1, 'the guide offers one entry');
@@ -185,10 +186,10 @@ assert.deepEqual(injections, [
 ]);
 assert.equal(slotRegistrations.length, 3, 'the page body, its tab title, and the header trigger are registered');
 assert.equal(slotRegistrations[0].options.name, 'sidebar.right.pane.tab');
-assert.equal(slotRegistrations[0].options.key, '@local/todo-queue');
+assert.equal(slotRegistrations[0].options.key, packageJson.name);
 assert.equal(slotRegistrations[0].options.locale, 'todoQueue');
 assert.equal(slotRegistrations[1].options.name, 'sidebar.right.pane.tab.title');
-assert.equal(slotRegistrations[1].options.key, '@local/todo-queue');
+assert.equal(slotRegistrations[1].options.key, packageJson.name);
 assert.equal(slotRegistrations[1].options.locale, undefined, 'the title reads the captured title through useTabInfo');
 assert.equal(slotRegistrations[2].options.name, 'conversation.session.header.actions');
 assert.equal(slotRegistrations[2].options.id, 'todo-queue');

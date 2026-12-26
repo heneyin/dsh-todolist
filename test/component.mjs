@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../todo-queue/client.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 
 function createReact() {
   let harness;
@@ -425,6 +425,37 @@ assert.ok(ui.byClass('dsh-tq-pri').some((node) => node.props['data-priority'] ==
 assert.equal(ui.byClass('dsh-tq-row')[1].props['data-done'], 'true', 'completed row is marked');
 assert.equal(ui.byClass('dsh-tq-actions').length, 0, 'secondary actions stay out of the way until requested');
 assert.equal(ui.byClass('dsh-tq-thumb').length, 1, 'image thumbnail renders');
+
+// 2b. Clicking the session card or its title opens that session; nested task controls and text do not.
+{
+  const groups = ui.byClass('dsh-tq-group');
+  const currentGroup = groups.find((group) => group.props['data-current-session'] === 'true');
+  const titleButton = ui.byClassWithin(currentGroup, 'dsh-tq-group-title')[0];
+  assert.equal(titleButton.type, 'button', 'session title is an accessible button');
+  assert.ok(titleButton.props['aria-label'].includes('打开会话'));
+  ui.fire(titleButton, 'onClick');
+  assert.equal(ui.opened.at(-1), 's1', 'clicking the session title opens its session');
+
+  const busyGroup = groups.find(
+    (group) => ui.textOf(ui.byClassWithin(group, 'dsh-tq-group-title')[0]) === 'Busy session',
+  );
+  ui.fire(busyGroup, 'onClick', { target: { closest: () => null } });
+  assert.equal(ui.opened.at(-1), 's2', 'clicking the session card opens its session');
+
+  const before = ui.opened.length;
+  ui.fire(busyGroup, 'onClick', { target: { closest: () => ({ tagName: 'BUTTON' }) } });
+  assert.equal(ui.opened.length, before, 'clicks on nested controls do not navigate');
+
+  const firstText = ui.byClass('dsh-tq-text')[0];
+  let stopped = false;
+  ui.fire(firstText, 'onClick', {
+    stopPropagation: () => {
+      stopped = true;
+    },
+  });
+  assert.equal(stopped, true, 'task text clicks do not bubble to the session card');
+  assert.equal(ui.opened.length, before, 'task text clicks do not navigate');
+}
 
 // 3. More-actions tray is keyboard-toggleable and opens edit mode.
 const firstMore = ui.byClass('dsh-tq-more')[0];

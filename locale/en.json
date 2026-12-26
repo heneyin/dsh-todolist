@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Task queue",
+    "description": "Capture task prompts and images in the right sidebar, organized by workspace and session; send one to its session when that session is idle."
+  }
+}

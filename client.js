@@ -2,13 +2,13 @@
  * Client half of the todo-queue bundle.
  *
  * A right-sidebar tab lists task prompts grouped by session. The queue is owned
- * by the browser (localStorage) so notes survive reloads; sending one item calls
- * the shipped `session.prompt` Remote with `mode: 'queue'`, which the Host
- * admits now when the session is idle or right after the current turn when it is
- * busy. Nothing here duplicates Host business logic.
+ * by the browser (localStorage) so notes survive reloads. Sending one item is
+ * allowed only while its target session is idle; it then calls the shipped
+ * `session.prompt` Remote with `mode: 'queue'`. Nothing here duplicates Host
+ * business logic.
  */
 window.__ModuleLoader__.load({
-  id: '@local/todo-queue',
+  id: 'dsh-plugin-todo-queue',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -18,8 +18,11 @@ window.__ModuleLoader__.load({
     /** Sidebar page kind: what `sidebarRight.openTab` names. */
     const KIND = 'todo-queue';
     /** Tab type identity, also the key its body registers under. */
-    const TAB_ID = '@local/todo-queue';
-    /** Browser-local queue document. */
+    const TAB_ID = 'dsh-plugin-todo-queue';
+    /**
+     * Browser-local queue document. These keys predate the public package name
+     * and stay stable so upgrading does not orphan an existing queue.
+     */
     const STORAGE_KEY = 'dsh.todo-queue.v1';
     /** Manually hidden session groups. */
     const HIDDEN_KEY = 'dsh.todo-queue.hidden.v1';
@@ -55,6 +58,7 @@ window.__ModuleLoader__.load({
       'workspace.other': '未归入工作区',
       'session.current': '当前',
       'session.currentBadge': '当前会话',
+      'session.open': '打开会话',
       'session.busy': '运行中',
       'session.hide': '隐藏会话',
       'fold.session': '已折叠 {count} 条已完成',
@@ -134,6 +138,7 @@ window.__ModuleLoader__.load({
       'workspace.other': 'Other sessions',
       'session.current': 'Current',
       'session.currentBadge': 'Current session',
+      'session.open': 'Open session',
       'session.busy': 'Running',
       'session.hide': 'Hide session',
       'fold.session': 'Collapsed {count} completed',
@@ -257,12 +262,16 @@ window.__ModuleLoader__.load({
 .dsh-tq-workspace-side { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:3px; max-width:150px; }
 .dsh-tq-workspace-count { flex:none; min-width:22px; height:20px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10.5px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; }
 .dsh-tq-sessions { display:flex; flex-direction:column; gap:9px; padding-left:10px; margin-left:4px; border-left:1px solid var(--dsw-alias-border-l1); }
-.dsh-tq-group { display:flex; flex-direction:column; gap:2px; padding:8px 6px 6px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); transition:border-color .16s, background-color .16s, box-shadow .16s; }
+.dsh-tq-group { display:flex; flex-direction:column; gap:2px; padding:8px 6px 6px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:var(--dsw-alias-bg-layer-1); cursor:pointer; transition:border-color .16s, background-color .16s, box-shadow .16s; }
 .dsh-tq-group[data-current-session="true"] { border-color:color-mix(in srgb, var(--tq-blue-bright) 62%, var(--dsw-alias-border-l1)); background:color-mix(in srgb, var(--tq-blue) 8%, var(--dsw-alias-bg-layer-1)); box-shadow:inset 3px 0 0 var(--tq-blue-bright); }
 .dsh-tq-group[data-current-session="true"] .dsh-tq-group-title { color:var(--tq-blue-text); font-weight:650; }
 .dsh-tq-group[data-current-session="true"] .dsh-tq-group-count { background:color-mix(in srgb, var(--tq-blue) 15%, transparent); color:var(--tq-blue-text); }
 .dsh-tq-group-head { display:flex; align-items:center; gap:5px; min-width:0; padding:0 2px 4px; }
-.dsh-tq-group-title { flex:1 1 auto; min-width:0; font-size:12px; line-height:1.45; font-weight:600; color:var(--dsw-alias-label-primary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-group-title { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:4px; padding:0; border:0; border-radius:4px; background:transparent; color:var(--dsw-alias-label-primary); font:inherit; font-size:12px; line-height:1.45; font-weight:600; text-align:left; cursor:pointer; }
+.dsh-tq-group-title-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dsh-tq-group-title:hover .dsh-tq-group-title-text { text-decoration:underline; text-underline-offset:2px; }
+.dsh-tq-group-open { flex:none; display:inline-flex; color:var(--dsw-alias-label-secondary); opacity:.35; transition:opacity .15s, transform .15s, color .15s; }
+.dsh-tq-group-title:hover .dsh-tq-group-open, .dsh-tq-group-title:focus-visible .dsh-tq-group-open { opacity:1; color:var(--dsw-alias-brand-primary); transform:translate(1px, -1px); }
 .dsh-tq-group-count { flex:none; min-width:20px; height:18px; padding:0 5px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-secondary); font-size:10px; line-height:1; font-weight:600; font-variant-numeric:tabular-nums; }
 .dsh-tq-running { flex:none; display:inline-flex; align-items:center; gap:4px; height:18px; padding:0 6px; border-radius:999px; background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); color:var(--dsw-alias-state-success-primary); font-size:10px; line-height:1; font-weight:650; white-space:nowrap; }
 .dsh-tq-running-dot { width:5px; height:5px; border-radius:999px; background:currentColor; }
@@ -289,7 +298,7 @@ window.__ModuleLoader__.load({
 .dsh-tq-pri-pick[data-priority="high"] { color:var(--dsw-alias-state-warn-primary); background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
 .dsh-tq-pri-pick[data-priority="low"] { color:var(--dsw-alias-state-idle-primary); }
 .dsh-tq-thumbs { display:flex; flex-wrap:wrap; gap:5px; }
-.dsh-tq-thumb { position:relative; width:48px; height:48px; border-radius:8px; overflow:hidden; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); }
+.dsh-tq-thumb { position:relative; width:48px; height:48px; border-radius:8px; overflow:hidden; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-2); cursor:default; }
 .dsh-tq-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
 .dsh-tq-thumb-remove { position:absolute; top:2px; right:2px; width:20px; height:20px; padding:0; border:1px solid var(--dsw-alias-border-l1); border-radius:999px; background:var(--dsw-alias-bg-overlay); color:var(--dsw-alias-label-primary); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color .15s, color .15s, border-color .15s; }
 .dsh-tq-thumb-remove::before { content:''; position:absolute; inset:-2px; border-radius:999px; }
@@ -308,7 +317,7 @@ window.__ModuleLoader__.load({
 .dsh-tq-check[data-done="true"] { background:var(--dsw-alias-brand-primary); border-color:var(--dsw-alias-brand-primary); }
 .dsh-tq-check[data-done="true"]:hover { background:var(--dsw-alias-brand-primary); }
 .dsh-tq-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
-.dsh-tq-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.55; color:var(--dsw-alias-label-primary); }
+.dsh-tq-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12.5px; line-height:1.55; color:var(--dsw-alias-label-primary); cursor:default; }
 .dsh-tq-text:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px; border-radius:4px; }
 .dsh-tq-text.is-clamped { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; cursor:pointer; }
 .dsh-tq-textline { display:flex; align-items:flex-start; gap:3px; min-width:0; }
@@ -973,6 +982,7 @@ window.__ModuleLoader__.load({
     const IconDown = () => h(Glyph, { paths: ['M6 10l6 6 6-6'], size: 12, width: 2 });
     const IconPlus = () => h(Glyph, { paths: ['M12 5v14', 'M5 12h14'], size: 12, width: 2 });
     const IconMore = () => h(Glyph, { paths: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'], size: 13, width: 2.8 });
+    const IconOpen = () => h(Glyph, { paths: ['M7 17L17 7', 'M9 7h8v8'], size: 11, width: 2 });
     const IconAlert = () =>
       h(Glyph, { paths: ['M12 8v5', 'M12 16.5h.01', 'M12 4.2L2.9 19h18.2z'], size: 12, width: 1.9 });
     const IconGrip = () =>
@@ -1766,9 +1776,10 @@ window.__ModuleLoader__.load({
         const textProps = {
           className: 'dsh-tq-text' + (isLong && !isExpanded ? ' is-clamped' : ''),
           title: isLong ? (isExpanded ? t('row.collapse') : t('row.expand')) : undefined,
-          onClick: isLong
-            ? () => setExpanded((current) => ({ ...current, [item.id]: !isExpanded }))
-            : undefined,
+          onClick: (event) => {
+            event.stopPropagation();
+            if (isLong) setExpanded((current) => ({ ...current, [item.id]: !isExpanded }));
+          },
           onDoubleClick: () => startEdit(item),
         };
         if (isLong) {
@@ -2372,6 +2383,19 @@ window.__ModuleLoader__.load({
                           className: 'dsh-tq-group',
                           'data-current-session': group.sessionId === sessionId ? 'true' : 'false',
                           'data-drop': dropTarget === group.sessionId ? 'true' : 'false',
+                          onClick: (event) => {
+                            if (editingId !== undefined) return;
+                            const target = event.target;
+                            if (target === null || target === undefined || typeof target.closest !== 'function') return;
+                            if (
+                              target.closest(
+                                'button, input, textarea, select, a, .dsh-tq-thumb, .dsh-tq-inline, .dsh-tq-inline-hint, .dsh-tq-move, .dsh-tq-editbar, .dsh-tq-edit-hint, .dsh-tq-note, [role="button"], [draggable="true"], [contenteditable="true"]',
+                              ) !== null
+                            ) {
+                              return;
+                            }
+                            openSession(group.sessionId);
+                          },
                         },
                         h(
                           'div',
@@ -2401,7 +2425,21 @@ window.__ModuleLoader__.load({
                               if (store.moveToSession(source, group.sessionId)) flashMoved(source);
                             },
                           },
-                          h('span', { className: 'dsh-tq-group-title', title: sessionTitle }, sessionTitle),
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              className: 'dsh-tq-group-title',
+                              title: t('session.open') + ' · ' + sessionTitle,
+                              'aria-label': t('session.open') + ': ' + sessionTitle,
+                              onClick: (event) => {
+                                event.stopPropagation();
+                                openSession(group.sessionId);
+                              },
+                            },
+                            h('span', { className: 'dsh-tq-group-title-text' }, sessionTitle),
+                            h('span', { className: 'dsh-tq-group-open', 'aria-hidden': true }, h(IconOpen)),
+                          ),
                           group.sessionId === sessionId
                             ? h('span', { className: 'dsh-tq-current-tag' }, t('session.currentBadge'))
                             : null,

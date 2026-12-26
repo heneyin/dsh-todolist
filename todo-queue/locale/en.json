@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Task queue",
-    "description": "Jot task prompts in the right sidebar, grouped by session; send one into its session to run it now or after the current turn."
-  }
-}

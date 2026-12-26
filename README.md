@@ -1,8 +1,38 @@
 # 任务队列（todo-queue）— DSH 插件
 
+[English](README.en.md) · [贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [MIT 许可](LICENSE)
+
 在右侧边栏维护一份按会话分组的待办队列：vibecoding 或自测中发现的问题可以先记成任务提示词，
 等想处理时点一下「发送」，插件会把它作为用户消息发送到对应会话执行；如果会话正在跑别的任务，
 插件会提示稍后再发送，空闲时立即执行并在成功后跳转到对应会话。
+
+## 安装
+
+**环境要求**：DeepSeek Harness `0.3.0-rc.5`（`engines.dsh` 声明为 `^0.3.0-rc.5`）。插件的运行时代码直接随包发布，没有构建步骤，也没有第三方运行时依赖。仓库开发与测试使用 Node.js `>=22.19.0`。
+
+### 从 GitHub 安装
+
+在 DSH 的「插件」页点击「添加插件」（英文界面为 **Add plugin**），填入仓库地址：
+
+```text
+https://github.com/heneyin/dsh-todolist
+```
+
+也可以使用 DSH CLI（把 `web` 换成实际使用的 profile 名称，DSH Desktop 默认是 `desktop`）：
+
+```powershell
+dsh plugin --profile web add github:heneyin/dsh-todolist
+```
+
+GitHub 地址直接从仓库根目录安装，不需要构建。安装后在插件页启用 `dsh-plugin-todo-queue` 并刷新 DSH 页面；若入口没有出现，重启 DSH。npm 包名为 `dsh-plugin-todo-queue`，在正式发布到 npm 之前请使用上面的 GitHub 地址。
+
+### 本地开发安装
+
+在插件页的「添加插件」中填写本仓库的绝对路径，或使用 `link:` 协议：
+
+```powershell
+dsh plugin --profile web add link:D:/path/to/dsh-todolist
+```
 
 ## 打开方式
 
@@ -14,6 +44,7 @@
 | 能力 | 说明 |
 | --- | --- |
 | 两级分组 | 一级是工作区（显示工作区名与目录路径，未归入工作区的会话单独一栏），二级是会话（会话标题、未完成数、运行中标记）；当前会话所在的会话分组排在最前，带蓝色「当前会话」徽标、蓝色标题、蓝色描边与左侧品牌色强调条，在一组会话中一眼可辨 |
+| 跳转会话 | 点击会话卡片头部、卡片空白区域或会话标题即可跳转到对应会话；会话标题是可键盘聚焦的按钮，悬停时出现跳转箭头。点击任务操作按钮、任务文字、图片、编辑区、选择器或拖拽手柄不会误触发跳转 |
 | 快速记录 | 输入框固定在面板底部，目标选择器独立成行、带有「发送到」标签；每个会话分组末尾还有「添加待办」，内联编辑区提供「加入 / 取消」按钮，`Enter` 直接加到该会话，不用先切换目标（`Shift+Enter` 换行、`Esc` 关闭） |
 | 目标会话选择 | 目标选择器按**工作区**分组（工作区名作为分组头，未归入工作区的会话单独成组），**排除已归档会话**；支持**搜索**会话标题、工作区名与路径；`↑/↓` 高亮、`Enter` 选中、`Esc` 关闭，当前会话与运行中状态均有标记；选中项自动滚动到可见区域 |
 | 优先级 | 每条待办可标「高 / 普通 / 低」：输入区、内联编辑区和行内元信息都显示带文字的优先级控件，点击循环切换；高优先级使用警示色提示，低优先级使用弱化色 |
@@ -31,7 +62,7 @@
 
 ## 界面设计
 
-- **层级**：顶部是带品牌色图标的标题与实时概览（未完成 / 已完成），中间按「工作区标题 + 路径 → 会话卡片 → 待办行」组织，当前用户所在的会话卡片使用蓝色「当前会话」徽标、蓝色标题与品牌色强调条；底部是固定录入区；空状态提供插图式引导而非空白。
+- **层级**：顶部是带品牌色图标的标题与实时概览（未完成 / 已完成），中间按「工作区标题 + 路径 → 会话卡片 → 待办行」组织，当前用户所在的会话卡片使用蓝色「当前会话」徽标、蓝色标题与品牌色强调条；会话标题带跳转箭头，点击卡片头部即可进入会话；底部是固定录入区；空状态提供插图式引导而非空白。
 - **行动优先级**：每行只常显勾选、内容和发送三个核心操作；上移、下移、移动、编辑、删除收进「···」托盘，避免一组常驻图标挤压正文。
 - **反馈**：运行中会话有绿色状态胶囊（选择器中的运行中圆点同为绿色），发送中有旋转进度，失败在行内显示带图标的错误块；拖放目标、移动后闪动、保存与勾选都有明确视觉响应。
 - **主题与可访问性**：除「当前会话」的专属蓝色强调外，其余颜色来自 `--dsw-alias-*` 主题变量（用 `color-mix()` 派生浅色底），自动跟随明暗主题。当前会话徽标固定使用蓝色 `#2563eb` 与白色文字，避免宿主品牌色不是蓝色时标记不醒目；标题蓝色与 `--dsw-alias-label-primary` 混合，在明暗主题下都保持可读。提供 `:focus-visible` 焦点环、`aria-expanded` / `aria-pressed` / `aria-busy` / `aria-disabled` / `role="alert"` 等状态语义，目标与会话选择器使用 `combobox` + `listbox` + `option` 关系；打开操作托盘后焦点进入首个操作，`Esc` 关闭后回到触发按钮，保存/取消编辑、选择目标、移动和取消内联添加也会把焦点还给相应入口；尊重 `prefers-reduced-motion`。
@@ -40,27 +71,37 @@
 ## 结构
 
 ```
-todo-queue/
-  package.json        # bundle 清单：dsh.bundle.patch + dsh.client
-  cordis.patch.yml    # 插入 todo-queue 行
-  index.js            # Host 半边（客户端自足，仅保留 bundle 行）
-  client.js           # 右栏面板、分组/排序/发送逻辑
-  locale/zh.json      # 插件管理器中显示的中文标题与描述
-  locale/en.json
-  icon.svg
-test/
-  smoke.mjs           # 模块、字典、样式约束与 slot 注册
-  component.mjs       # 组件结构与交互回归测试
+.
+├── package.json              # bundle 清单、公开元数据与 npm 脚本
+├── cordis.patch.yml          # 插入 todo-queue 行
+├── index.js                  # Host 半边（客户端自足，仅保留 bundle 行）
+├── client.js                 # 右栏面板、分组/排序/发送逻辑与中英文字典
+├── locale/zh.json            # 插件管理器中显示的中文标题与描述
+├── locale/en.json
+├── icon.svg
+├── test/
+│   ├── smoke.mjs             # 模块、字典、样式约束与 slot 注册
+│   ├── component.mjs         # 组件结构与交互回归测试
+│   └── package.mjs           # 发布清单、许可、导出与包标识一致性
+├── .github/workflows/ci.yml  # Node 22.19 / 24 的持续集成
+├── README.md                 # 中文说明（本文件）
+├── README.en.md              # English guide
+├── CONTRIBUTING.md           # 贡献与发布流程
+├── SECURITY.md               # 漏洞报告与安全边界
+└── LICENSE                   # MIT
 ```
 
 ## 测试
 
+不需要先安装依赖。Node.js 要求见 `package.json` 的 `engines.node`。
+
 ```powershell
-node test/smoke.mjs       # 模块、字典、样式约束与 slot 注册
-node test/component.mjs   # 空状态、分组、操作托盘、编辑、移动、选择器、添加与发送
+npm run check                          # 所有脚本的语法检查
+npm test                               # smoke + component + package 三组测试
+npm pack --dry-run --ignore-scripts    # 核对实际将发布的文件清单
 ```
 
-`component.mjs` 用轻量 Hook 测试壳直接执行插件的 React 元素树，覆盖交互与状态反馈；它不是浏览器截图或视觉回归测试。
+`component.mjs` 用轻量 Hook 测试壳直接执行插件的 React 元素树，覆盖空状态、分组、操作托盘、编辑回滚、移动、选择器、添加与发送反馈；它不是浏览器截图或视觉回归测试。`package.mjs` 校验公开包身份、MIT 许可、`engines.dsh`、`exports`/`files`、双语元数据和图标预算。CI 会在 Node.js `22.19.0` 与 `24` 上重复执行这些检查，并运行 `npm pack --dry-run`。
 
 ## 实现要点
 
@@ -70,8 +111,24 @@ node test/component.mjs   # 空状态、分组、操作托盘、编辑、移动�
   `conversation.session.header.actions`（入口按钮），样式用 `--dsw-alias-*` 主题变量，文案走 `ctx.locale`。
 - **资源随插件卸载**：样式表、字典、跨窗口监听都注册在 `ctx.effect` 里并返回清理函数。
 
-## 安装状态
+## 数据与隐私
 
-已通过 `plugin_manager` 安装到当前 `desktop` profile（`@local/todo-queue` → 本目录）。
-首次安装/替换后需要让 Host 与页面加载新模块：先刷新页面；若标题栏没有出现清单图标，再重启 DSH。
-之后改 `client.js` 不需要重启应用：在插件管理器里把 `todo-queue` 条目关掉再开启，Host 会重新编排客户端模块并经 HMR 推送到页面。
+- **只存在浏览器本地**：待办正文、完成状态、优先级、创建/完成时间、隐藏会话列表和图片附件保存在当前页面的 `localStorage` 中，键为 `dsh.todo-queue.v1` 与 `dsh.todo-queue.hidden.v1`。图片在保存前会转为 JPEG（长边不超过 1200px）并以 Base64 存入同一份待办数据。
+- **不会自动执行**：只有用户点击某条待办的发送按钮，且目标会话当前空闲时，插件才调用 DSH 的 `ctx.remote.session.prompt`（`mode: 'queue'`）。忙碌会话的发送请求会被插件直接拒绝，不会在后端偷偷排队重试。发送成功后该条被标为已完成，并尝试跳转到目标会话。
+- **不额外联网**：插件自身不发起网络请求、不加载远程脚本、不收集遥测，也没有服务端组件。待办一旦发送，就成为目标会话中的普通用户消息，受该会话的模型路由、权限与审批策略约束；请勿在待办中写入不希望交给所选会话或模型的内容。
+- **同步范围**：仅在同一浏览器来源（origin）的多个窗口/标签页间通过 `storage` 事件同步，不会跨浏览器或跨设备同步。清除站点数据、切换浏览器或卸载时清理数据都会丢失待办；当前版本不提供导入/导出或备份。
+- **存储上限**：受浏览器 `localStorage` 配额限制；写入失败会在面板内提示。待办是本地明文数据，同一浏览器配置或操作系统账户下能访问该站点存储的人也能读取，敏感内容请自行评估。
+
+## 兼容性
+
+- 当前验证基线是 DeepSeek Harness Desktop `0.3.0-rc.5`，运行 `npm test` 与 `node test/component.mjs` 均通过。
+- `engines.dsh` 为 `^0.3.0-rc.5`，DSH 会在安装或启用时检查该范围；DSH 升级后若改动客户端 slot 或 Remote 契约，需要先在本仓库跑回归测试再放宽范围。
+- 主要使用公开插件扩展点，但版本间仍可能有行为差异；未在 DSH `0.2.x` 或未来的 `0.4.x` 上宣称兼容。
+
+## 参与贡献
+
+欢迎提交问题、修复与文档改进。开始之前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)；测试与本地安装步骤都写在里面。发现安全问题请不要公开开 issue，按 [SECURITY.md](SECURITY.md) 私下报告。
+
+## 许可证
+
+本项目使用 [MIT License](LICENSE) 开源。提交贡献即表示你同意按该许可证发布你的贡献。
