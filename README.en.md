@@ -6,7 +6,7 @@ Keep a queue of task prompts and reference images in the right sidebar of DeepSe
 
 ## Requirements
 
-- DeepSeek Harness `0.3.0-rc.5` is the tested baseline. `package.json` declares `engines.dsh` as `^0.3.0-rc.5`.
+- DeepSeek Harness `0.4.0-rc.1` is the tested baseline. `package.json` declares `engines.dsh` as `^0.4.0-rc.1`.
 - Node.js `>=22.19.0` is needed for development and tests only. The plugin has no build step and no third-party runtime dependencies.
 
 ## Install
@@ -52,9 +52,9 @@ dsh plugin --profile web add link:D:/path/to/dsh-todolist
 
 ## Compatibility
 
-- Verified on DeepSeek Harness Desktop `0.3.0-rc.5`; the repository test suite passes there.
-- `engines.dsh` is `^0.3.0-rc.5`. DSH checks this range when installing or enabling the bundle. If a DSH upgrade changes client slots or Remote contracts, run the regression suite before widening the range.
-- Compatibility with DSH `0.2.x` and future `0.4.x` releases is not claimed.
+- Verified on DeepSeek Harness Desktop `0.4.0-rc.1`; the repository test suite passes there.
+- `engines.dsh` is `^0.4.0-rc.1`. DSH checks this range when installing or enabling the bundle. If a DSH upgrade changes client slots or Remote contracts, run the regression suite before widening the range.
+- Uses the DSH `0.4` associated-service key form (`remote:session`). `WorkspaceView.path` still names the main directory of a Workspace's default environment and the client `useWorkspaces` snapshot remains compatible. Compatibility with DSH `0.3.x` and future `0.5.x` releases is not claimed.
 
 ## Development
 

@@ -18,7 +18,7 @@ Please report security issues privately as described in [SECURITY.md](SECURITY.m
 Requirements:
 
 - Node.js `>=22.19.0` (CI covers `22.19.0` and `24`).
-- DeepSeek Harness `0.3.0-rc.5` for manual verification. The tested compatibility range is declared in `engines.dsh`.
+- DeepSeek Harness `0.4.0-rc.1` for manual verification. The tested compatibility range is declared in `engines.dsh`.
 
 Clone the repository and run the checks; there is nothing to install:
 

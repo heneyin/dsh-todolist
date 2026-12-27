@@ -2853,7 +2853,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote.session', 'sessions'],
+      inject: ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote:session', 'sessions'],
       apply,
     };
   },

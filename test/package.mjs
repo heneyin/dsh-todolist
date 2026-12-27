@@ -27,7 +27,7 @@ assert.equal(pkg.repository?.type, 'git');
 assert.equal(pkg.repository?.url, 'git+https://github.com/heneyin/dsh-todolist.git');
 assert.equal(pkg.bugs?.url, 'https://github.com/heneyin/dsh-todolist/issues');
 assert.equal(pkg.homepage, 'https://github.com/heneyin/dsh-todolist#readme');
-assert.equal(pkg.engines?.dsh, '^0.3.0-rc.5', 'DSH compatibility has an explicit lower bound');
+assert.equal(pkg.engines?.dsh, '^0.4.0-rc.1', 'DSH compatibility targets the 0.4 release line');
 assert.match(pkg.engines?.node ?? '', /^>=22\.19\.0$/, 'development Node version has a lower bound');
 assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml');
 assert.equal(pkg.dsh?.client?.platform, 'web');

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-todo-queue",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sidebar task queue for DeepSeek Harness: capture task prompts and images by workspace and session, then send them to a session when you choose.",
   "license": "MIT",
   "author": "heneyin",
@@ -47,7 +47,7 @@
   },
   "engines": {
     "node": ">=22.19.0",
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.4.0-rc.1"
   },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },

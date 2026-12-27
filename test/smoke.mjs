@@ -65,7 +65,7 @@ const require = (id) => {
 const plugin = captured.factory(require);
 assert.deepEqual(
   Array.from(plugin.inject),
-  ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote.session', 'sessions'],
+  ['slots', 'locale', 'sidebarRight', 'sidebarRightTabs', 'remote', 'remote:session', 'sessions'],
   'inject list names the services the panel needs',
 );
 assert.equal(typeof plugin.apply, 'function', 'apply is exported');
