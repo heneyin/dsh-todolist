@@ -8,7 +8,7 @@
 
 ## 安装
 
-**环境要求**：DeepSeek Harness `0.4.0-rc.1`（`engines.dsh` 声明为 `^0.4.0-rc.1`）。插件的运行时代码直接随包发布，没有构建步骤，也没有第三方运行时依赖。仓库开发与测试使用 Node.js `>=22.19.0`。
+**环境要求**：当前在 DeepSeek Harness `0.4.0-rc.1` 上验证；不声明 `engines.dsh` 版本门禁，DSH 升级后先尝试加载，出现实际报错再修复。插件的运行时代码直接随包发布，没有构建步骤，也没有第三方运行时依赖。仓库开发与测试使用 Node.js `>=22.19.0`。
 
 ### 从 GitHub 安装
 
@@ -101,7 +101,7 @@ npm test                               # smoke + component + package 三组测�
 npm pack --dry-run --ignore-scripts    # 核对实际将发布的文件清单
 ```
 
-`component.mjs` 用轻量 Hook 测试壳直接执行插件的 React 元素树，覆盖空状态、分组、操作托盘、编辑回滚、移动、选择器、添加与发送反馈；它不是浏览器截图或视觉回归测试。`package.mjs` 校验公开包身份、MIT 许可、`engines.dsh`、`exports`/`files`、双语元数据和图标预算。CI 会在 Node.js `22.19.0` 与 `24` 上重复执行这些检查，并运行 `npm pack --dry-run`。
+`component.mjs` 用轻量 Hook 测试壳直接执行插件的 React 元素树，覆盖空状态、分组、操作托盘、编辑回滚、移动、选择器、添加与发送反馈；它不是浏览器截图或视觉回归测试。`package.mjs` 校验公开包身份、MIT 许可、DSH 版本门禁未启用、`exports`/`files`、双语元数据和图标预算。CI 会在 Node.js `22.19.0` 与 `24` 上重复执行这些检查，并运行 `npm pack --dry-run`。
 
 ## 实现要点
 
@@ -122,7 +122,7 @@ npm pack --dry-run --ignore-scripts    # 核对实际将发布的文件清单
 ## 兼容性
 
 - 当前验证基线是 DeepSeek Harness Desktop `0.4.0-rc.1`，运行 `npm test` 与 `node test/component.mjs` 均通过。
-- `engines.dsh` 为 `^0.4.0-rc.1`，DSH 会在安装或启用时检查该范围；DSH 升级后若改动客户端 slot 或 Remote 契约，需要先在本仓库跑回归测试再放宽范围。
+- `package.json` 不声明 `engines.dsh`，也不通过 DSH `peerDependencies` 设置版本门禁；DSH 新版本可先直接加载，若客户端 slot、服务键或 Remote 契约实际报错，再修复并补充验证。
 - 已适配 DSH `0.4` 的关联服务键写法（`remote:session`）；插件使用的 `WorkspaceView.path` 在 0.4 中仍是工作区默认环境的主目录，客户端 `useWorkspaces` 快照结构保持兼容。未在 DSH `0.3.x` 或未来的 `0.5.x` 上宣称兼容。
 
 ## 参与贡献

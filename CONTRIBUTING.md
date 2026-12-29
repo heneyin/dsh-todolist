@@ -18,7 +18,7 @@ Please report security issues privately as described in [SECURITY.md](SECURITY.m
 Requirements:
 
 - Node.js `>=22.19.0` (CI covers `22.19.0` and `24`).
-- DeepSeek Harness `0.4.0-rc.1` for manual verification. The tested compatibility range is declared in `engines.dsh`.
+- DeepSeek Harness `0.4.0-rc.1` is the current manual-verification baseline. Do not add an `engines.dsh` gate unless a core API dependency makes it unavoidable; fix upgrades from concrete errors.
 
 Clone the repository and run the checks; there is nothing to install:
 
@@ -44,7 +44,7 @@ The repository root is the plugin package. After changing `client.js`, reload th
 | --- | --- |
 | `node test/smoke.mjs` | Loads `client.js` in a VM, checks the module id against `package.json`, required services, locale dictionaries, style invariants, and the three slot registrations |
 | `node test/component.mjs` | Drives the real React element tree with a small hook harness: empty state, grouping, current/busy badges, click-to-open, action tray, edit and rollback, priority, move picker, target picker, composer, inline add, busy refusal, and successful send |
-| `node test/package.mjs` | Release manifest: public package name, MIT license, repository metadata, `engines.dsh`, exports/files, locale metadata, icon budget, and Host export |
+| `node test/package.mjs` | Release manifest: public package name, MIT license, repository metadata, absence of a DSH version gate, exports/files, locale metadata, icon budget, and Host export |
 
 `node test/component.mjs` is not a real-browser screenshot, layout, drag-and-drop, or visual regression test. When changing behavior that depends on real DOM events, clipboard/paste, image decoding, or DSH chrome, also perform a manual check in DSH.
 
@@ -65,7 +65,7 @@ Manual verification checklist for changes:
 
 ## Releasing (maintainers)
 
-1. Update `version` in `package.json`, confirm `engines.dsh` is still supported by the regression suite, and update compatibility notes in both READMEs.
+1. Update `version` in `package.json`, confirm the regression suite passes on the current DSH baseline and no avoidable `engines.dsh` gate has been added, and update compatibility notes in both READMEs.
 2. Run `npm run check`, `npm test`, and `npm pack --dry-run --ignore-scripts`; inspect the listed files and make sure only runtime files, metadata, and the listed documentation/license files are included.
 3. Publish from a clean checkout with an npm account that owns the package name: `npm publish`. The package is unscoped and public, and `prepack` re-runs the tests.
 4. Tag the release (`vX.Y.Z`) on GitHub and summarize user-visible changes. Never publish from a dirty working tree.
